@@ -1,6 +1,4 @@
-﻿"use client";
-
-import Link from "next/link";
+﻿import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { browser } from "@/lib/supabase/client";
@@ -95,6 +93,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
 
 function SignIn() {
   const [pw, setPw] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -103,24 +102,24 @@ function SignIn() {
       <p className="label-mono text-stamp">Admin</p>
       <h1 className="mt-3 text-3xl font-medium">Sign in to the event booking</h1>
       <p className="mt-3 text-sm text-ink2">
-        Staff access only. Sign in with the venue account password.
+        Staff access only. Sign in with the venue account email and password.
       </p>
 
       <form
         className="mt-8"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!pw || busy) return;
+          if (!email || !pw || busy) return;
           setBusy(true);
           setError(null);
           try {
             const res = await fetch("/api/admin/login", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ password: pw }),
+              body: JSON.stringify({ email, password: pw }),
             });
             if (!res.ok) {
-              setError("That password doesn't match. Try again.");
+              setError("That email or password doesn't match. Try again.");
               return;
             }
             window.location.reload();
@@ -131,7 +130,21 @@ function SignIn() {
           }
         }}
       >
-        <label htmlFor="pw" className="label-mono block text-ink2">
+        <label htmlFor="email" className="label-mono block text-ink2">
+          Email
+        </label>
+        <input
+          id="email"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={!!error}
+          className={`mt-1.5 w-full border bg-paper px-3 py-3.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+            error ? "border-alarm" : "border-rule2"
+          }`}
+        />
+        <label htmlFor="pw" className="label-mono block text-ink2 mt-3">
           Password
         </label>
         <input
@@ -141,12 +154,10 @@ function SignIn() {
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           aria-invalid={!!error}
-          aria-describedby={error ? "pw-err" : undefined}
-          className={`mt-1.5 w-full border bg-paper px-3 py-3 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+          className={`mt-1.5 w-full border bg-paper px-3 py-3.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
             error ? "border-alarm" : "border-rule2"
           }`}
         />
-        {/* reserved so clearing the message can't move the Sign in button */}
         <div className="mt-2 min-h-4">
           {error && (
             <p id="pw-err" role="alert" className="text-xs text-alarm">

@@ -3,22 +3,20 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 
 /**
- * Admin sign-in: validates the form password against ADMIN_PASS, then
- * exchanges ADMIN_EMAIL + password for a real Supabase Auth session
- * (httpOnly cookies via @supabase/ssr).
+ * Admin sign-in: email + password go straight to Supabase Auth
+ * (httpOnly cookies via @supabase/ssr). No shared admin secret in env.
  */
 export async function POST(req: Request) {
-  let body: { password?: string };
+  let body: { email?: string; password?: string };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "bad_json" }, { status: 400 });
   }
 
+  const email = body.email?.trim();
   const password = body.password ?? "";
-  const email = process.env.ADMIN_EMAIL;
-  const expected = process.env.ADMIN_PASS;
-  if (!email || !expected || password !== expected) {
+  if (!email || !password) {
     return NextResponse.json({ error: "bad_credentials" }, { status: 401 });
   }
 

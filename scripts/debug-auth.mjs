@@ -7,14 +7,24 @@ const B = "http://localhost:3210";
 const res = await fetch(B + "/api/admin/login", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ password: process.env.ADMIN_PASS }),
+  body: JSON.stringify({
+    email: process.env.ADMIN_EMAIL,
+    password: process.env.ADMIN_PASS,
+  }),
 });
 console.log("login status:", res.status);
-const setCookies = res.headers.getSetCookie();
+const setCookies = res.headers.getSetCookie?.() ?? [];
 for (const c of setCookies) {
   const [pair, ...attrs] = c.split(";").map((s) => s.trim());
   const eq = pair.indexOf("=");
-  console.log("  cookie:", pair.slice(0, eq), "| len", pair.length - eq - 1, "| attrs:", attrs.join(", "));
+  console.log(
+    "  cookie:",
+    pair.slice(0, eq),
+    "| len",
+    pair.length - eq - 1,
+    "| attrs:",
+    attrs.join(", "),
+  );
 }
 
 const cookieHeader = setCookies.map((c) => c.split(";")[0]).join("; ");
