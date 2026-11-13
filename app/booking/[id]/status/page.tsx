@@ -7,7 +7,7 @@ import { rupees, shortTime } from "@/lib/format";
 import type { Booking, BookingStatus, EventDoc, Seat } from "@/lib/types";
 
 const STEPS = [
-  { key: "held", n: "01", label: "Seat held" },
+  { key: "held", n: "01", label: "Seats held" },
   { key: "pending_review", n: "02", label: "Screenshot submitted" },
   { key: "approved", n: "03", label: "Admin verified" },
   { key: "receipt", n: "04", label: "Receipt issued" },
@@ -24,22 +24,22 @@ const COPY: Record<
   },
   pending_review: {
     title: "Screenshot received — under review",
-    body: "Our team is checking the payment now. Your seat stays grey until they confirm it.",
+    body: "Our team is checking the payment now. The seats stay grey until they confirm it.",
     tone: "text-wait",
   },
   approved: {
-    title: "Payment confirmed — seat is yours",
-    body: "The seat is locked in and green on the map. Your receipt is ready to view or print.",
+    title: "Payment confirmed — you're in",
+    body: "The seats are locked in and green on the map. Your receipt is ready to view or print.",
     tone: "text-book",
   },
   rejected: {
     title: "We couldn't match that payment",
-    body: "The screenshot didn't match the amount or reference. The seat went back to the pool — try again if it's still free.",
+    body: "The screenshot didn't match the amount or reference. The seats went back to the pool — try again if they're still free.",
     tone: "text-alarm",
   },
   expired: {
     title: "This hold expired",
-    body: "The seat was released because the payment wasn't submitted in time. You can pick it again if it's free.",
+    body: "The seats were released because the payment wasn't submitted in time. You can pick them again if they're free.",
     tone: "text-alarm",
   },
 };
@@ -54,7 +54,7 @@ function stepIndex(status: BookingStatus): number {
 interface Payload {
   booking: Booking;
   event: EventDoc;
-  seat: Seat;
+  seats: Seat[];
 }
 
 function StatusInner() {
@@ -99,7 +99,8 @@ function StatusInner() {
 
   const booking = payload?.booking;
   const ev = payload?.event;
-  const seat = payload?.seat;
+  const seats = payload?.seats;
+  const seatLabel = (seats ?? []).map((s) => s.label).join(", ");
 
   if (missing && !payload) {
     return (
@@ -116,7 +117,7 @@ function StatusInner() {
     );
   }
 
-  if (!booking || !ev || !seat) {
+  if (!booking || !ev || !seats) {
     return (
       <div className="mx-auto w-full max-w-3xl px-5 pt-10 pb-20 sm:px-8">
         <div
@@ -153,7 +154,7 @@ function StatusInner() {
       {/* Ticket summary — a ledger row */}
       <dl className="grid grid-cols-2 gap-x-8 border-b border-rule py-6 sm:grid-cols-4">
         {[
-          ["Seat", seat.label],
+          [seats.length === 1 ? "Seat" : "Seats", seatLabel],
           ["Paid", rupees(booking.amount)],
           ["Status", booking.status.replace("_", " ")],
           ["Ref", booking.id.toUpperCase()],
@@ -232,7 +233,7 @@ function StatusInner() {
             href={`/events/${ev.id}`}
             className="label-mono bg-ink px-5 py-3 text-paper transition-all duration-fast hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
           >
-            Pick another seat →
+            Pick your seats again →
           </Link>
         )}
         <Link

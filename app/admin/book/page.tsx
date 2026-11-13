@@ -16,7 +16,7 @@ export default function AdminBookPage() {
   const [eventSlug, setEventSlug] = useState<string>("");
   const [seats, setSeats] = useState<SeatRow[]>([]);
   const [seatsLoading, setSeatsLoading] = useState(false);
-  const [selected, setSelected] = useState<Seat | null>(null);
+  const [selected, setSelected] = useState<Seat[]>([]);
   const [form, setForm] = useState({ name: "", phone: "", email: "" });
   const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ export default function AdminBookPage() {
 
   // load seats whenever the event changes
   useEffect(() => {
-    setSelected(null);
+    setSelected([]);
     setDone(null);
     setNotice(null);
     setSeats([]);
@@ -85,7 +85,17 @@ export default function AdminBookPage() {
 
   function pick(seat: Seat, state: SeatState) {
     if (state !== "available") return; // only white seats can be booked
-    setSelected((cur) => (cur?.id === seat.id ? null : seat));
+    const already = selected.some((s) => s.id === seat.id);
+    if (!already && selected.length >= 5) {
+      setNotice("You can book up to 5 seats in one go.");
+      return;
+    }
+    // toggle in/out of the pick list — 1..5 seats per counter sale
+    setSelected((cur) =>
+      already
+        ? cur.filter((s) => s.id !== seat.id)
+        : [...cur, seat].sort((a, b) => a.id.localeCompare(b.id)),
+    );
     setNotice(null);
     setDone(null);
   }
@@ -109,7 +119,7 @@ export default function AdminBookPage() {
       if (first) document.getElementById(`a-${first}`)?.focus();
       return;
     }
-    if (!ev || !selected || busy) return;
+    if (!ev || selected.length === 0 || busy) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -118,19 +128,29 @@ export default function AdminBookPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventSlug: ev.slug,
-          seatCode: selected.id, // seat codes are prefixed (JZ-E5)
+          seatCodes: selected.map((s) => s.id),
           name: form.name.trim(),
           phone: form.phone.trim(),
           email: form.email.trim() || undefined,
         }),
       });
       if (res.status === 409) {
-        setNotice("That seat was just taken — pick another white seat.");
-        setSelected(null);
+        const data = (await res.json().catch(() => null)) as {
+          seats?: string[];
+        } | null;
+        const contested = new Set(data?.seats ?? []);
+        setNotice(
+          contested.size > 0
+            ? `${[...contested].join(", ")} ${
+                contested.size === 1 ? "was" : "were"
+              } just taken — that ${contested.size === 1 ? "seat" : "those seats"} came off your pick. Book the rest?`
+            : "Those seats were just taken — pick different white seats.",
+        );
+        setSelected((cur) => cur.filter((s) => !contested.has(s.id)));
         return;
       }
       if (!res.ok) {
-        setNotice("Couldn't book the seat. Try again.");
+        setNotice("Couldn't book those seats. Try again.");
         return;
       }
       const data = (await res.json()) as {
@@ -138,11 +158,11 @@ export default function AdminBookPage() {
         receiptNo: string | null;
       };
       setDone({ reference: data.reference, receiptNo: data.receiptNo });
-      setSelected(null);
+      setSelected([]);
       setForm({ name: "", phone: "", email: "" });
       setErrors({});
     } catch {
-      setNotice("Network error — the seat wasn't booked. Try again.");
+      setNotice("Network error — the seats weren't booked. Try again.");
     } finally {
       setBusy(false);
     }
@@ -151,11 +171,12 @@ export default function AdminBookPage() {
   return (
     <AdminChrome>
       <div className="mt-8 border-b border-rule pb-4">
-        <h1 className="text-2xl font-medium">Book a seat</h1>
+        <h1 className="text-2xl font-medium">Book seats</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink2">
-          Counter sale — pick a white seat, take the payment at the desk, and
-          issue the receipt on the spot. Phone number is required; email is
-          optional. The receipt link can be printed or shared right away.
+          Counter sale — pick white seats, take the payment at the desk, and
+          issue the receipt on the spot. Up to five seats per sale. Phone
+          number is required; email is optional. The receipt link can be
+          printed or shared right away.
         </p>
       </div>
 
@@ -206,7 +227,7 @@ export default function AdminBookPage() {
           {/* 2 · Pick the seat */}
           {ev && (
             <fieldset className="mt-10">
-              <legend className="label-mono text-ink3">2 · Seat — white ones only</legend>
+              <legend className="label-mono text-ink3">2 · Seats — white ones only, up to five</legend>
               <div className="mt-3">
                 <Legend counts={counts} />
               </div>
@@ -219,7 +240,7 @@ export default function AdminBookPage() {
                     cols={view.cols}
                     seats={mappedSeats}
                     states={states}
-                    selectedId={selected?.id ?? null}
+                    selectedIds={selected.map((s) => s.id)}
                     onSelect={pick}
                   />
                 </div>
@@ -228,12 +249,15 @@ export default function AdminBookPage() {
           )}
 
           {/* 3 · Details + confirm */}
-          {selected && (
+          {selected.length > 0 && (
             <form onSubmit={book} className="mt-10 border border-rule2 bg-surface p-5">
               <p className="label-mono text-ink3">3 · Details for {ev?.name}</p>
               <p className="mt-2 text-lg font-medium">
-                Seat {selected.label} ·{" "}
-                <span className="tabular">{rupees(selected.price)}</span>
+                Seat{selected.length === 1 ? "" : "s"}{" "}
+                {selected.map((s) => s.label).join(", ")} ·{" "}
+                <span className="tabular">
+                  {rupees(selected.reduce((sum, s) => sum + s.price, 0))}
+                </span>
               </p>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -321,12 +345,16 @@ export default function AdminBookPage() {
                 aria-busy={busy}
                 className="label-mono mt-5 bg-ink px-6 py-3.5 text-paper transition-all duration-fast hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:opacity-60"
               >
-                {busy ? "Booking…" : `Book & issue receipt · ${rupees(selected.price)}`}
+                {busy
+                  ? "Booking…"
+                  : `Book & issue receipt · ${rupees(
+                      selected.reduce((sum, s) => sum + s.price, 0),
+                    )}`}
               </button>
             </form>
           )}
 
-          {notice && !selected && (
+          {notice && selected.length === 0 && (
             <p role="alert" className="mt-6 text-sm text-alarm">
               {notice}
             </p>
@@ -338,7 +366,7 @@ export default function AdminBookPage() {
               role="status"
               className="mt-8 border border-book bg-surface p-5"
             >
-              <p className="label-mono text-book">Seat booked &amp; confirmed</p>
+              <p className="label-mono text-book">Booked &amp; confirmed</p>
               <p className="mt-2 text-lg font-medium">
                 Receipt {done.receiptNo} ·{" "}
                 <span className="tabular">{done.reference}</span>

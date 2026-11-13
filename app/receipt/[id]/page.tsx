@@ -9,7 +9,7 @@ import type { Booking, EventDoc, Seat } from "@/lib/types";
 interface Payload {
   booking: Booking;
   event: EventDoc;
-  seat: Seat;
+  seats: Seat[];
 }
 
 function ReceiptInner() {
@@ -34,7 +34,9 @@ function ReceiptInner() {
 
   const booking = payload?.booking;
   const ev = payload?.event;
-  const seat = payload?.seat;
+  const seats = payload?.seats;
+  const seatLabel = (seats ?? []).map((s) => s.label).join(", ");
+  const seatRow = [...new Set((seats ?? []).map((s) => s.row))].join(", ");
 
   if (!payload && !missing) {
     return (
@@ -53,7 +55,7 @@ function ReceiptInner() {
     missing ||
     !booking ||
     !ev ||
-    !seat ||
+    !seats ||
     booking.status !== "approved"
   ) {
     return (
@@ -77,7 +79,10 @@ function ReceiptInner() {
     ["Event", ev.name],
     ["Date", `${ev.date} · ${ev.time}`],
     ["Venue", `${ev.venue}, ${ev.city}`],
-    ["Seat", `Row ${seat.row} · Seat ${seat.label}`],
+    [
+      seats.length === 1 ? "Seat" : "Seats",
+      seats.length === 1 ? `Row ${seatRow} · Seat ${seatLabel}` : seatLabel,
+    ],
     ["Attendee", booking.name],
     ["Contact", booking.email ? `${booking.phone} · ${booking.email}` : booking.phone],
     ["Paid", rupees(booking.amount)],
@@ -109,20 +114,32 @@ function ReceiptInner() {
         </div>
 
         <div className="px-6 pt-7 pb-6">
-          <p className="label-mono text-ink3">Admit one</p>
+          <p className="label-mono text-ink3">
+            Admit {seats.length}
+          </p>
           <h1 className="mt-2 text-3xl font-medium sm:text-4xl">{ev.name}</h1>
 
           <div className="mt-7 grid grid-cols-2 gap-6 border-y border-rule py-6 sm:grid-cols-3">
             <div>
-              <p className="label-mono text-ink3">Seat</p>
-              <p className="font-heading text-4xl leading-none">
-                {seat.label}
+              <p className="label-mono text-ink3">
+                {seats.length === 1 ? "Seat" : "Seats"}
+              </p>
+              <p
+                className={`font-heading leading-tight ${
+                  seatLabel.length > 14
+                    ? "text-2xl"
+                    : seatLabel.length > 6
+                      ? "text-3xl"
+                      : "text-4xl"
+                }`}
+              >
+                {seatLabel}
               </p>
             </div>
             <div>
               <p className="label-mono text-ink3">Row</p>
               <p className="font-heading text-4xl leading-none">
-                {seat.row}
+                {seatRow}
               </p>
             </div>
             <div className="col-span-2 sm:col-span-1">

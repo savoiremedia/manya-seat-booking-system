@@ -34,7 +34,8 @@ export interface EventDoc {
 export interface Booking {
   id: string;
   eventId: string;
-  seatId: string;
+  /** seat codes, e.g. ["JZ-A1", "JZ-A2"] — one booking may cover 1..5 seats */
+  seatCodes: string[];
   name: string;
   email: string | null;
   phone: string;

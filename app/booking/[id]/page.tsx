@@ -10,7 +10,7 @@ import type { Booking, EventDoc, Seat } from "@/lib/types";
 interface Payload {
   booking: Booking;
   event: EventDoc;
-  seat: Seat;
+  seats: Seat[];
 }
 
 /** Downscale + compress on-device so we never upload a 5 MB phone photo. */
@@ -59,13 +59,14 @@ function BookingInner() {
 
   const booking = payload?.booking;
   const ev = payload?.event;
-  const seat = payload?.seat;
+  const seats = payload?.seats;
+  const seatLabel = (seats ?? []).map((s) => s.label).join(", ");
 
   const upiUri =
-    ev && booking && seat
+    ev && booking
       ? `upi://pay?pa=${ev.upi}&pn=${encodeURIComponent(ev.payee)}&am=${
           booking.amount
-        }&cu=INR&tn=${encodeURIComponent(seat.id)}`
+        }&cu=INR&tn=${encodeURIComponent(booking.id)}`
       : "";
 
   useEffect(() => {
@@ -109,7 +110,7 @@ function BookingInner() {
     );
   }
 
-  if (!booking || !ev || !seat) {
+  if (!booking || !ev || !seats) {
     return (
       <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-20 sm:px-8">
         <div
@@ -193,7 +194,7 @@ function BookingInner() {
         <p className="label-mono text-stamp">Step 2 of 4 · Pay by QR</p>
         <h1 className="mt-3 text-3xl font-medium sm:text-4xl">{ev.name}</h1>
         <p className="label-mono mt-4 text-ink2">
-          {ev.date} · {ev.time} · Seat {seat.label}
+          {ev.date} · {ev.time} · Seat{seats.length === 1 ? "" : "s"} {seatLabel}
         </p>
       </div>
 
@@ -202,7 +203,7 @@ function BookingInner() {
           role="alert"
           className="mt-6 border-l-2 border-alarm pl-3 text-sm text-alarm"
         >
-          This hold has expired — the seat is free again.{" "}
+          This hold has expired — those seats are free again.{" "}
           <Link
             href={`/events/${ev.id}`}
             className="underline underline-offset-4"

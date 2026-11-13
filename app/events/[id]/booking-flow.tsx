@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { X } from "lucide-react";
 import { Legend, SeatMap } from "@/components/seat-map";
-import { mmss } from "@/lib/format";
+import { mmss, rupees } from "@/lib/format";
 import { useSeatRows } from "@/lib/realtime";
 import type { EventBundle } from "@/lib/catalog";
 import type { Seat, SeatState } from "@/lib/types";
@@ -33,7 +35,7 @@ function Countdown({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left]);
   if (left <= 0) return null;
-  return <p className="label-mono text-alarm">Seat held — {mmss(left)} left</p>;
+  return <p className="label-mono text-alarm">Seats held — {mmss(left)} left</p>;
 }
 
 function Field({
@@ -91,9 +93,11 @@ function Field({
 
 interface Hold {
   reference: string;
-  seatCode: string;
+  seatCodes: string[];
   expiresAt: number;
 }
+
+const MAX_PICK = 5;
 
 export function BookingFlow({ bundle }: { bundle: EventBundle }) {
   const ev = bundle.doc;
@@ -102,19 +106,27 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
 
   const { states } = useSeatRows(bundle.dbId, bundle.rows);
 
-  const [selected, setSelected] = useState<Seat | null>(null);
+  const [picked, setPicked] = useState<Seat[]>([]);
   const [hold, setHold] = useState<Hold | null>(null);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // While our own hold is live the seat is grey, even in the beat before
-  // the realtime update lands.
+  // Locally picked seats read as grey straight away, even before any hold
+  // exists — and while our own hold is live they stay grey in the beat
+  // before the realtime update lands.
   const liveStates = useMemo(() => {
-    if (!hold || Date.now() >= hold.expiresAt) return states;
-    return { ...states, [hold.seatCode]: "pending" as SeatState };
-  }, [states, hold]);
+    const next = { ...states };
+    for (const s of picked) next[s.id] = "pending" as SeatState;
+    if (hold && Date.now() < hold.expiresAt) {
+      for (const code of hold.seatCodes) next[code] = "pending" as SeatState;
+    }
+    return next;
+  }, [states, picked, hold]);
 
   const counts = useMemo(() => {
     const c: Record<SeatState, number> = { available: 0, pending: 0, booked: 0 };
@@ -122,7 +134,29 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     return c;
   }, [seats, liveStates]);
 
-  async function onSelect(seat: Seat, state: SeatState) {
+  const priceRange = useMemo(() => {
+    const prices = seats.map((s) => s.price);
+    return { min: Math.min(...prices), max: Math.max(...prices) };
+  }, [seats]);
+
+  const total = useMemo(
+    () => picked.reduce((sum, s) => sum + s.price, 0),
+    [picked],
+  );
+  const pickedLabels = useMemo(
+    () => picked.map((s) => s.label).join(", "),
+    [picked],
+  );
+
+  function onSelect(seat: Seat, state: SeatState) {
+    if (busy) return;
+    // toggle off a locally picked seat even if realtime flipped it grey
+    const already = picked.find((s) => s.id === seat.id);
+    if (already) {
+      setPicked((cur) => cur.filter((s) => s.id !== seat.id));
+      setNotice(null);
+      return;
+    }
     if (state !== "available") {
       setNotice(
         state === "booked"
@@ -131,62 +165,98 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
       );
       return;
     }
-    if (busy) return;
-    setBusy(true);
+    if (picked.length >= MAX_PICK) {
+      setNotice(`You can pick up to ${MAX_PICK} seats in one booking.`);
+      return;
+    }
+    setPicked((cur) => [...cur, seat].sort((a, b) => a.id.localeCompare(b.id)));
     setNotice(null);
     setErrors({});
-    try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventSlug: ev.id, seatCode: seat.id }),
-      });
-      if (res.status === 409) {
-        setNotice(`Seat ${seat.label} was just taken — pick another one.`);
-        return;
-      }
-      if (!res.ok) {
-        setNotice("Couldn't hold that seat. Please try again.");
-        return;
-      }
-      const data = (await res.json()) as {
-        reference: string;
-        expiresAt: number;
-      };
-      setSelected(seat);
-      setHold({
-        reference: data.reference,
-        seatCode: seat.id,
-        expiresAt: data.expiresAt,
-      });
-    } catch {
-      setNotice("Network error — couldn't hold that seat. Try again.");
-    } finally {
-      setBusy(false);
-    }
   }
+
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
+  const busyRef = useRef(false);
+
+  /** Closing the popup with a live hold abandons those seats — free them
+   *  immediately instead of leaving a grey orphan for 15 minutes. */
+  function closePopup() {
+    // ignore close while the hold/PATCH is in flight — closing then would
+    // orphan a hold whose reference the client hasn't received yet
+    if (busyRef.current) return;
+    setPopupOpen(false);
+    const ref = holdRef.current?.reference;
+    if (!ref) return;
+    holdRef.current = null;
+    setHold(null);
+    setPicked([]);
+    setForm({ name: "", email: "", phone: "" });
+    setErrors({});
+    setNotice(null);
+    fetch(`/api/bookings/${ref}`, { method: "DELETE" }).catch(() => {});
+  }
+
+  function removePick(id: string) {
+    setPicked((cur) => cur.filter((s) => s.id !== id));
+  }
+
+  // focus trap + Esc + scroll lock while the confirmation popup is open
+  useEffect(() => {
+    if (!popupOpen) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    panel?.querySelector<HTMLElement>("#f-name")?.focus();
+    const lenis = (
+      window as unknown as {
+        __lenis?: { stop?: () => void; start?: () => void };
+      }
+    ).__lenis;
+    lenis?.stop?.();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closePopup();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const node = panelRef.current;
+      if (!node) return;
+      const focusables = [
+        ...node.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      lenis?.start?.();
+      document.body.style.overflow = prevOverflow;
+      prevFocus?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popupOpen]);
 
   const onExpire = useCallback(() => {
+    holdRef.current = null;
     setHold(null);
-    setSelected(null);
-    setNotice("Your hold expired — the seat is free again. Pick it if you still want it.");
+    setPicked([]);
+    setPopupOpen(false);
+    setNotice("Your hold expired — those seats are free again. Pick them if you still want them.");
     setForm({ name: "", email: "", phone: "" });
   }, []);
-
-  async function release() {
-    const ref = hold?.reference;
-    setHold(null);
-    setSelected(null);
-    setNotice(null);
-    setErrors({});
-    if (ref) {
-      try {
-        await fetch(`/api/bookings/${ref}`, { method: "DELETE" });
-      } catch {
-        /* the DB sweep reclaims it anyway */
-      }
-    }
-  }
 
   function validate(): Errors {
     const e: Errors = {};
@@ -212,10 +282,60 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
       document.getElementById(`f-${first}`)?.focus();
       return;
     }
-    if (!hold || busy) return;
+    if (busy) return;
+    busyRef.current = true;
     setBusy(true);
     try {
-      const res = await fetch(`/api/bookings/${hold.reference}`, {
+      // hold the seats first (atomic — all or nothing)
+      let ref = hold?.reference;
+      if (!ref) {
+        if (picked.length === 0) {
+          setBusy(false);
+          return;
+        }
+        const res = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventSlug: ev.id,
+            seatCodes: picked.map((s) => s.id),
+          }),
+        });
+        if (res.status === 409) {
+          const data = (await res.json().catch(() => null)) as {
+            seats?: string[];
+          } | null;
+          const contested = new Set(data?.seats ?? []);
+          setPicked((cur) => cur.filter((s) => !contested.has(s.id)));
+          setNotice(
+            contested.size > 0
+              ? `${[...contested].join(", ")} ${
+                  contested.size === 1 ? "was" : "were"
+                } just taken — we kept your other ${picked.length - contested.size === 1 ? "seat" : "seats"}. Adjust and try again.`
+              : "Those seats were just taken — pick different ones.",
+          );
+          return;
+        }
+        if (!res.ok) {
+          setNotice("Couldn't hold those seats. Please try again.");
+          return;
+        }
+        const data = (await res.json()) as {
+          reference: string;
+          expiresAt: number;
+        };
+        ref = data.reference;
+        const newHold = {
+          reference: ref,
+          seatCodes: picked.map((s) => s.id),
+          expiresAt: data.expiresAt,
+        };
+        // sync the ref immediately — a close before React commits must
+        // still see the hold so the seats can be released
+        holdRef.current = newHold;
+        setHold(newHold);
+      }
+      const res = await fetch(`/api/bookings/${ref}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -228,89 +348,305 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
         setNotice("Couldn't save your details. Try again.");
         return;
       }
-      router.push(`/booking/${hold.reference}`);
+      setPopupOpen(false);
+      router.push(`/booking/${ref}`);
     } catch {
       setNotice("Network error — your details weren't saved. Try again.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-20 sm:px-8">
-      <Link href="/" className="label-mono text-ink3 hover:text-ink">
-        ← All events
-      </Link>
+    <div className="relative">
+      {/* ——— top wash: rose tone melting layer-by-layer into paper, bookending
+           the bottom blend into the footer (same as /lookup) ——— */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[26rem]"
+        style={{
+          background:
+            "linear-gradient(180deg, #d9b094 0%, #e0c2a6 30%, #e9dcc6 60%, rgba(235,229,213,0) 100%)",
+        }}
+      />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_20rem] lg:gap-14">
-        <div className="min-w-0">
-          <div className="border-b border-ink pb-6">
+      <div className="relative mx-auto w-full max-w-7xl px-5 pt-8 pb-24 sm:px-8 sm:pb-20">
+        <Link
+          href="/"
+          className="label-mono text-ink3 transition-colors duration-fast hover:text-ink"
+        >
+          ← All events
+        </Link>
+
+        {/* ——— compact event header ——— */}
+        <div className="mt-5 flex flex-col gap-4 border-b border-ink pb-5 sm:mt-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
             <p className="label-mono text-stamp">{ev.code} · Now booking</p>
-            <h1 className="mt-3 text-3xl font-medium sm:text-4xl">{ev.name}</h1>
-            <p className="mt-3 text-ink2">{ev.tagline}</p>
-            <p className="label-mono mt-4 text-ink2">
+            <h1 className="mt-2 font-heading text-3xl leading-[1.05] break-words sm:text-4xl">
+              {ev.name}
+            </h1>
+            <p className="label-mono mt-3 text-ink2">
               {ev.date} · {ev.time} · {ev.venue}, {ev.city}
             </p>
           </div>
-
-          <div className="mt-8">
-            <SeatMap
-              rows={ev.rows}
-              cols={ev.cols}
-              seats={seats}
-              states={liveStates}
-              selectedId={selected?.id ?? null}
-              onSelect={onSelect}
-            />
-          </div>
-
-          <div className="mt-6 border-t border-rule pt-6">
-            <Legend counts={counts} />
-            {notice && (
-              <p className="mt-4 border-l-2 border-alarm pl-3 text-sm text-alarm">
-                {notice}
-              </p>
-            )}
+          <div className="shrink-0 sm:pb-1">
+            <Legend counts={{ ...counts, selected: picked.length }} withSelected />
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="border border-ink bg-surface">
-            <div className="flex items-baseline justify-between border-b border-rule px-5 py-3">
-              <span className="label-mono text-ink3">Booking slip</span>
-              <span className="label-mono text-ink3">{ev.code}</span>
-            </div>
-
-            {!selected ? (
-              <div className="px-5 py-8">
-                <p className="text-sm text-ink2">
-                  {busy
-                    ? "Holding your seat…"
-                    : "No seat selected. Pick any white seat on the map — it turns grey the moment you click it."}
+        {/* ——— map + booking summary ——— */}
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+          {/* map card */}
+          <div className="min-w-0 border border-rule2 bg-surface">
+            <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
+              <div>
+                <p className="font-heading text-lg leading-none">Standard</p>
+                <p className="label-mono mt-1.5 tabular text-ink3">
+                  ₹{priceRange.min.toLocaleString("en-IN")}–₹
+                  {priceRange.max.toLocaleString("en-IN")} per seat
                 </p>
               </div>
-            ) : (
-              <form onSubmit={submit} noValidate className="px-5 py-5">
-                <div className="flex items-end justify-between border-b border-rule pb-4">
-                  <div>
-                    <p className="label-mono text-ink3">Seat</p>
-                    <p className="font-heading text-3xl leading-none">
-                      {selected.label}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="label-mono text-ink3">Price</p>
-                    <p className="tabular text-xl font-medium">
-                      ₹{selected.price.toLocaleString("en-IN")}
-                    </p>
-                  </div>
-                </div>
+              <span className="label-mono shrink-0 border border-stamp px-2.5 py-1 text-stamp">
+                Now booking
+              </span>
+            </div>
 
-                {hold && (
-                  <div className="border-b border-rule py-3">
-                    <Countdown expiresAt={hold.expiresAt} onExpire={onExpire} />
-                  </div>
+            <div className="px-3 py-6 sm:px-6">
+              <SeatMap
+                rows={ev.rows}
+                cols={ev.cols}
+                seats={seats}
+                states={liveStates}
+                selectedIds={picked.map((s) => s.id)}
+                onSelect={onSelect}
+              />
+            </div>
+
+            {notice && !popupOpen && (
+              <p className="border-t border-rule px-4 py-3 text-sm text-alarm sm:px-5">
+                {notice}
+              </p>
+            )}
+
+            {/* picked-seat chip rail (mobile only — desktop uses the aside) */}
+            {picked.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto border-t border-rule px-4 py-3 lg:hidden">
+                {picked.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => removePick(s.id)}
+                    aria-label={`Remove seat ${s.label}`}
+                    className="label-mono flex shrink-0 items-center gap-1.5 border border-rise bg-rise px-2 py-1 text-ink transition-colors duration-fast hover:border-stamp"
+                  >
+                    {s.label}
+                    <X size={12} strokeWidth={2.5} aria-hidden />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setPicked([])}
+                  className="label-mono shrink-0 px-2 py-1 text-ink3 underline underline-offset-2 transition-colors duration-fast hover:text-ink"
+                >
+                  Clear all
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* desktop booking-summary aside */}
+          <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
+            <div className="border border-ink bg-surface">
+              <div className="flex items-center justify-between border-b border-ink px-5 py-3">
+                <span className="label-mono text-ink3">Booking summary</span>
+                <span className="label-mono border border-ink px-2 py-0.5 text-ink">
+                  {ev.code}
+                </span>
+              </div>
+
+              <div className="border-b border-rule px-5 py-4">
+                <p className="font-heading text-lg leading-snug">{ev.name}</p>
+                <p className="label-mono mt-1.5 text-ink2">
+                  {ev.date} · {ev.time}
+                </p>
+                <p className="mt-0.5 text-sm text-ink2">
+                  {ev.venue}, {ev.city}
+                </p>
+              </div>
+
+              <div className="border-b border-rule px-5 py-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="label-mono text-ink3">Selected seats</p>
+                  {picked.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPicked([])}
+                      className="label-mono text-stamp underline underline-offset-2 transition-colors duration-fast hover:text-ink"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+                {picked.length === 0 ? (
+                  <p className="mt-2 text-sm text-ink2">
+                    No seats picked yet — select white seats on the map. Up to
+                    five per booking.
+                  </p>
+                ) : (
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {picked.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => removePick(s.id)}
+                          aria-label={`Remove seat ${s.label}`}
+                          className="label-mono flex items-center gap-1.5 border border-rise bg-rise px-2 py-1 text-ink transition-colors duration-fast hover:border-stamp"
+                        >
+                          {s.label}
+                          <X size={12} strokeWidth={2.5} aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
+              </div>
+
+              <div className="px-5 py-4">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="text-ink2">
+                    Tickets ({picked.length})
+                  </span>
+                  <span className="tabular">{rupees(total)}</span>
+                </div>
+                <div className="mt-1.5 flex items-baseline justify-between text-sm">
+                  <span className="text-ink2">Booking fee</span>
+                  <span>None</span>
+                </div>
+                <div className="mt-3 flex items-baseline justify-between border-t border-dashed border-rule2 pt-3">
+                  <span className="label-mono text-ink3">Amount payable</span>
+                  <span className="tabular text-2xl font-semibold">
+                    {rupees(total)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={picked.length === 0}
+                  onClick={() => setPopupOpen(true)}
+                  className="label-mono mt-4 w-full bg-ink px-4 py-3 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {picked.length === 0
+                    ? "Pick seats to continue"
+                    : `Proceed to pay · ${rupees(total)} →`}
+                </button>
+                <p className="mt-2 text-center text-xs text-ink3">
+                  Secure checkout · Seats held for 15 minutes once you proceed
+                </p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* ——— mobile sticky pay bar ——— */}
+      {picked.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-paper px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="label-mono text-ink">
+                {picked.length} {picked.length === 1 ? "seat" : "seats"} selected
+              </p>
+              <p className="label-mono mt-0.5 truncate tabular text-ink3">
+                {pickedLabels} · {rupees(total)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPopupOpen(true)}
+              className="label-mono shrink-0 bg-ink px-4 py-2.5 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp active:translate-y-px"
+            >
+              Pay {rupees(total)} →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ——— confirm-details popup ——— */}
+      <AnimatePresence>
+        {popupOpen && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center">
+            <motion.button
+              type="button"
+              aria-label="Close"
+              tabIndex={-1}
+              onClick={closePopup}
+              className="absolute inset-0 cursor-default bg-ink/55 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={reduceMotion ? { duration: 0 } : { duration: 0.22 }}
+            />
+            <motion.div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-title"
+              className="relative z-10 max-h-[92vh] w-full max-w-md overflow-y-auto border border-ink bg-paper shadow-lift"
+              initial={reduceMotion ? false : { y: 56, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { y: 40, opacity: 0 }}
+              transition={
+                reduceMotion
+                  ? { duration: 0.12 }
+                  : { duration: 0.34, ease: [0.16, 1, 0.3, 1] }
+              }
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-ink px-5 py-4">
+                <div className="min-w-0">
+                  <h2
+                    id="confirm-title"
+                    className="font-heading text-2xl leading-none"
+                  >
+                    Confirm your seats
+                  </h2>
+                  <p className="label-mono mt-1.5 truncate tabular text-ink3">
+                    {pickedLabels} · {rupees(total)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closePopup}
+                  aria-label="Close"
+                  className="-mr-1.5 -mt-1 shrink-0 p-1.5 text-ink2 transition-colors duration-fast hover:text-ink focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                >
+                  <X size={20} aria-hidden />
+                </button>
+              </div>
+
+              <form onSubmit={submit} noValidate className="px-5 py-4">
+                <div className="border border-rule bg-surface px-4 py-3">
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="text-ink2">
+                      Tickets ({picked.length})
+                    </span>
+                    <span className="tabular">{rupees(total)}</span>
+                  </div>
+                  <div className="mt-1 flex items-baseline justify-between text-sm">
+                    <span className="text-ink2">Booking fee</span>
+                    <span>None</span>
+                  </div>
+                  <div className="mt-2.5 flex items-baseline justify-between border-t border-dashed border-rule2 pt-2.5">
+                    <span className="label-mono text-ink3">Total payable</span>
+                    <span className="tabular text-xl font-semibold">
+                      {rupees(total)}
+                    </span>
+                  </div>
+                  {hold && (
+                    <div className="mt-2.5 border-t border-rule pt-2.5">
+                      <Countdown expiresAt={hold.expiresAt} onExpire={onExpire} />
+                    </div>
+                  )}
+                </div>
 
                 <div className="mt-4 flex flex-col gap-4">
                   <Field
@@ -346,29 +682,46 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   />
                 </div>
 
+                {notice && (
+                  <p
+                    role="alert"
+                    className="mt-3 border-l-2 border-alarm pl-3 text-sm text-alarm"
+                  >
+                    {notice}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  disabled={busy || !hold}
+                  disabled={busy || picked.length === 0}
                   aria-busy={busy}
-                  className="label-mono mt-5 w-full bg-ink px-4 py-3 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                  className="label-mono mt-4 w-full bg-ink px-4 py-3 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {busy ? "Working…" : "Continue to payment →"}
+                  {busy
+                    ? "Working…"
+                    : hold
+                      ? `Retry — confirm & pay ${rupees(total)} →`
+                      : `Confirm & pay ${rupees(total)} →`}
                 </button>
-                <button
-                  type="button"
-                  onClick={release}
-                  className="label-mono mt-2 w-full px-4 py-3 text-ink3 transition-colors duration-fast hover:text-ink focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-                >
-                  Release seat
-                </button>
-                <p className="mt-3 text-xs text-ink3">
-                  Your seat stays grey until our team verifies your payment.
+                <p className="mt-2 text-center text-xs text-ink3">
+                  Seats are held for 15 minutes once you confirm.
                 </p>
               </form>
-            )}
+            </motion.div>
           </div>
-        </aside>
-      </div>
+        )}
+      </AnimatePresence>
+
+      {/* ——— layer-by-layer blend into the footer: last stop is the footer
+           gradient's exact first color (#d9b094) — pixel-flush seam ——— */}
+      <div
+        aria-hidden
+        className="h-32 w-full sm:h-40"
+        style={{
+          background:
+            "linear-gradient(180deg, #ebe5d5 0%, #e9dcc6 28%, #e2cbaa 55%, #dcbda0 78%, #d9b094 100%)",
+        }}
+      />
     </div>
   );
 }

@@ -5,13 +5,14 @@ import {
   toBooking,
   toEventDoc,
   toSeat,
+  seatsOf,
   type BookingRow,
   type EventRow,
   type SeatRow,
 } from "@/lib/db";
 
 const SELECT =
-  "*, event:event_id(slug, code, name, tagline, date, time, venue, city, upi, payee, status), seat:seat_id(code, row, label, price, status, hold_expires_at)";
+  "*, event:event_id(slug, code, name, tagline, date, time, venue, city, upi, payee, status), booking_seats(seat:seat_id(code, row, label, price, status, hold_expires_at))";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,14 +25,18 @@ export async function GET(_req: Request, { params }: Params) {
     .eq("reference", id)
     .maybeSingle();
 
-  if (error || !data || !data.event || !data.seat) {
+  if (error || !data || !data.event || !Array.isArray(data.booking_seats)) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   const row = data as unknown as BookingRow;
+  const seats = seatsOf(row) as SeatRow[];
+  if (seats.length === 0) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
   return NextResponse.json({
     booking: toBooking(row),
-    event: toEventDoc(row.event as EventRow, [row.seat as SeatRow]),
-    seat: toSeat(row.seat as SeatRow),
+    event: toEventDoc(row.event as EventRow, seats),
+    seats: seats.map(toSeat),
   });
 }
 

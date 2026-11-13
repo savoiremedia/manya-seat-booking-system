@@ -60,6 +60,8 @@
   --color-tint: #e2dac7;
   --color-stamp: #9c4a18;
   --color-stamptint: #f2e2d5;
+  /* selected seat — the footer rose stop, reused as a state color */
+  --color-rise: #d9b094;
   --color-wait: #63605a;
   --color-book: #2a7046;
   --color-booktint: #e2eee7;

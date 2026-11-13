@@ -32,8 +32,9 @@ export function Hero() {
     target: heroRef,
     offset: ["start start", "end start"],
   });
-  const headingSize = useTransform(scrollYProgress, (p) =>
-    `clamp(2.75rem, ${(8.5 - 4.5 * p).toFixed(3)}vw, 10rem)`,
+  const headingSize = useTransform(
+    scrollYProgress,
+    (p) => `clamp(2.75rem, ${(8.5 - 4.5 * p).toFixed(3)}vw, 10rem)`,
   );
   const dateGapX = useTransform(scrollYProgress, [0, 1], ["4rem", "9rem"]);
   const dateGapY = useTransform(scrollYProgress, [0, 1], ["1.5rem", "3.5rem"]);
@@ -41,8 +42,12 @@ export function Hero() {
   const pullY = useSpring(useMotionValue(0), { stiffness: 180, damping: 14 });
   const lean = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    pullX.set(Math.max(-6, Math.min(6, (e.clientX - r.left - r.width / 2) * 0.18)));
-    pullY.set(Math.max(-4, Math.min(4, (e.clientY - r.top - r.height / 2) * 0.18)));
+    pullX.set(
+      Math.max(-6, Math.min(6, (e.clientX - r.left - r.width / 2) * 0.18)),
+    );
+    pullY.set(
+      Math.max(-4, Math.min(4, (e.clientY - r.top - r.height / 2) * 0.18)),
+    );
   };
   const settle = () => {
     pullX.set(0);
@@ -55,7 +60,9 @@ export function Hero() {
     <MotionConfig reducedMotion="user">
       <section ref={heroRef} style={{ backgroundImage: BACKDROP }}>
         <header className="mb-20">
-          <Navbar />
+          <div className=" absolute w-full top-0 z-40 ">
+            <Navbar />
+          </div>
         </header>
         <div className="relative flex md:min-h-screen flex-col justify-between overflow-hidden px-5 pt-12 pb-14 sm:px-8">
           <div className="mx-auto w-full max-w-6xl lg:space-y-10 flex flex-col justify-center items-center">

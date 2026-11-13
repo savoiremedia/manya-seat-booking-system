@@ -3,7 +3,6 @@ import Link from "next/link";
 
 export function Navbar() {
   return (
-    <header className="absolute w-full top-0 z-40 ">
       <div className="mx-auto flex w-full max-w-6xl  justify-between gap-4 px-5 py-4 sm:px-8">
         <Link href="/" className="group flex items-baseline gap-3">
         <Image src="/logo.jpeg"  alt="Event by Manya" width={60} height={60} />
@@ -23,6 +22,5 @@ export function Navbar() {
           </Link>
         </nav>
       </div>
-    </header>
   );
 }

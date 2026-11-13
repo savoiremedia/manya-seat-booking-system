@@ -8,6 +8,7 @@ const c = new pg.Client({
 });
 await c.connect();
 await c.query("BEGIN");
+await c.query("DELETE FROM booking_seats");
 await c.query("DELETE FROM bookings");
 await c.query(
   "UPDATE seats SET status='available', hold_expires_at=NULL",

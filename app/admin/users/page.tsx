@@ -5,11 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
 import { browser } from "@/lib/supabase/client";
 import { rupees, shortTime } from "@/lib/format";
-import type { BookingRow } from "@/lib/db";
+import { seatsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 
 const SELECT =
-  "*, event:event_id(slug, name, date), seat:seat_id(code, label, row)";
+  "*, event:event_id(slug, name, date), booking_seats(seat:seat_id(code, label, row))";
 
 const STATUS_TEXT: Record<BookingStatus, [string, string]> = {
   held: ["Held", "text-wait"],
@@ -76,7 +76,7 @@ export default function AdminUsersPage() {
           b.email ?? "",
           b.reference,
           b.event?.name ?? "",
-          b.seat?.label ?? "",
+          ...seatsOf(b).map((s) => s.label ?? ""),
         ]
           .join(" ")
           .toLowerCase();
@@ -233,7 +233,10 @@ export default function AdminUsersPage() {
                         <td className="px-3 py-3">
                           <p>{b.event?.name ?? "—"}</p>
                           <p className="label-mono mt-0.5 text-ink2">
-                            {b.seat?.code}
+                            {seatsOf(b)
+                              .map((s) => s.code)
+                              .filter(Boolean)
+                              .join(", ")}
                           </p>
                         </td>
                         <td className="tabular px-3 py-3">{rupees(b.amount)}</td>

@@ -3,7 +3,7 @@ import { db } from "@/lib/supabase/server";
 import { toLookupResult } from "@/lib/db";
 
 const SELECT =
-  "*, event:event_id(slug, code, name, date), seat:seat_id(code, row, label, price)";
+  "*, event:event_id(slug, code, name, date), booking_seats(seat:seat_id(code, row, label, price))";
 
 /** Find bookings by email, phone, or booking reference (public — no auth). */
 export async function GET(req: Request) {

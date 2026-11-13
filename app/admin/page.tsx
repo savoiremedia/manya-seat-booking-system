@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
 import { browser } from "@/lib/supabase/client";
-import { toBooking, type BookingRow } from "@/lib/db";
+import { toBooking, seatsOf, type BookingRow } from "@/lib/db";
 import { rupees, shortTime } from "@/lib/format";
 import type { Booking } from "@/lib/types";
 
-const QUEUE_SELECT = "*, event:event_id(name), seat:seat_id(label)";
+const QUEUE_SELECT =
+  "*, event:event_id(name), booking_seats(seat:seat_id(label))";
 
 interface QueueRow extends Booking {
   seatLabel: string;
@@ -33,7 +34,11 @@ function useQueue() {
     setRows(
       (data as unknown as BookingRow[]).map((r) => ({
         ...toBooking(r),
-        seatLabel: r.seat?.label ?? "—",
+        seatLabel:
+          seatsOf(r)
+            .map((s) => s.label)
+            .filter(Boolean)
+            .join(", ") || "—",
         eventName: r.event?.name ?? "—",
       })),
     );

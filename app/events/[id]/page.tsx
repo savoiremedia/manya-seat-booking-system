@@ -10,7 +10,7 @@ export default async function EventPage({ params }: Params) {
 
   if (!bundle) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-8">
+      <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-8">
         <p className="label-mono text-alarm">Event not found</p>
         <h1 className="mt-4 text-3xl">No event with that name.</h1>
         <Link

@@ -38,7 +38,8 @@ export interface BookingRow {
   id: string;
   reference: string;
   event_id: string;
-  seat_id: string;
+  /** junction rows: booking_seats(seat:seat_id(...)) embed */
+  booking_seats?: { seat: Partial<SeatRow> | null }[] | null;
   name: string;
   email: string | null;
   phone: string;
@@ -53,7 +54,15 @@ export interface BookingRow {
   receipt_no: string | null;
   decision_note: string | null;
   event?: Partial<EventRow> | null;
-  seat?: Partial<SeatRow> | null;
+}
+
+/** flatten the junction embed to the seats it points at (skip empties). */
+export function seatsOf(r: BookingRow): Partial<SeatRow>[] {
+  return (r.booking_seats ?? [])
+    .map((bs) => bs.seat)
+    .filter((s): s is Partial<SeatRow> => !!s)
+    // stable, readable order for display
+    .sort((a, b) => (a.code ?? "").localeCompare(b.code ?? ""));
 }
 
 /* ── mappers: DB rows → the app's existing shapes ──────────────────── */
@@ -113,7 +122,7 @@ export function toBooking(r: BookingRow): Booking {
   return {
     id: r.reference,
     eventId: r.event?.slug ?? "",
-    seatId: r.seat?.code ?? "",
+    seatCodes: seatsOf(r).map((s) => s.code ?? ""),
     name: r.name,
     email: r.email,
     phone: r.phone,
@@ -139,10 +148,16 @@ export interface LookupResult extends Booking {
 }
 
 export function toLookupResult(r: BookingRow): LookupResult {
+  const seats = seatsOf(r);
+  const join = (pick: (s: Partial<SeatRow>) => string | undefined) =>
+    seats
+      .map((s) => pick(s))
+      .filter(Boolean)
+      .join(", ");
   return {
     ...toBooking(r),
-    seatLabel: r.seat?.label ?? "—",
-    seatRow: r.seat?.row ?? "—",
+    seatLabel: join((s) => s.label) || "—",
+    seatRow: join((s) => s.row) || "—",
     eventName: r.event?.name ?? "—",
     eventDate: r.event?.date ?? "—",
   };

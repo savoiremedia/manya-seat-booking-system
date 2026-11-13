@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { db, isAdmin } from "@/lib/supabase/server";
 
 const BUCKET = "payment_screen_shot";
-const SELECT =
-  "*, event:event_id(slug, code, name, date), seat:seat_id(code, row, label, price)";
 
 type Params = { params: Promise<{ id: string }> };
 

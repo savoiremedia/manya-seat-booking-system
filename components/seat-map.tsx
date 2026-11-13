@@ -16,9 +16,22 @@ const STATE_LABEL: Record<SeatState, string> = {
   booked: "booked",
 };
 
-export function Legend({ counts }: { counts: Record<SeatState, number> }) {
-  const items: { state: SeatState; label: string; swatch: string }[] = [
+export function Legend({
+  counts,
+  withSelected = false,
+}: {
+  counts: Record<SeatState, number> & { selected?: number };
+  withSelected?: boolean;
+}) {
+  const items: {
+    state: SeatState | "selected";
+    label: string;
+    swatch: string;
+  }[] = [
     { state: "available", label: "White — unbooked", swatch: "bg-surface border-rule2" },
+    ...(withSelected
+      ? [{ state: "selected" as const, label: "Blush — selected", swatch: "bg-rise border-rise" }]
+      : []),
     { state: "pending", label: "Grey — waiting", swatch: "bg-wait border-wait" },
     { state: "booked", label: "Green — booked", swatch: "bg-book border-book" },
   ];
@@ -32,7 +45,7 @@ export function Legend({ counts }: { counts: Record<SeatState, number> }) {
           />
           <span className="text-sm text-ink2">{it.label}</span>
           <span className="label-mono tabular text-ink3">
-            {counts[it.state]}
+            {it.state === "selected" ? (counts.selected ?? 0) : counts[it.state]}
           </span>
         </li>
       ))}
@@ -45,7 +58,7 @@ export function SeatMap({
   cols,
   seats,
   states,
-  selectedId,
+  selectedIds,
   onSelect,
   readOnly = false,
 }: {
@@ -53,7 +66,7 @@ export function SeatMap({
   cols: number;
   seats: Seat[];
   states: Record<string, SeatState>;
-  selectedId?: string | null;
+  selectedIds?: string[];
   onSelect: (seat: Seat, state: SeatState) => void;
   readOnly?: boolean;
 }) {
@@ -73,22 +86,24 @@ export function SeatMap({
           {rows.map((row) => (
             <div key={row} className="flex items-center gap-2.5">
               <span className="label-mono w-4 shrink-0 text-ink3">{row}</span>
-              <div className="flex flex-1 items-center gap-2">
+              <div className="flex flex-1 items-center justify-center gap-2">
                 {Array.from({ length: cols }, (_, i) => {
                   const label = `${row}${i + 1}`;
                   const seat = byLabel.get(label);
                   if (!seat) return <span key={label} className="size-8" />;
                   const state = states[seat.id] ?? "available";
-                  const selected = selectedId === seat.id;
+                  const selected = (selectedIds ?? []).includes(seat.id);
                   return (
                     <button
                       key={label}
                       type="button"
                       // aria-disabled, not [disabled]: a disabled button
                       // swallows mouse/focus events and kills the price readout
-                      aria-disabled={readOnly || state !== "available"}
+                      aria-disabled={readOnly || (!selected && state !== "available")}
                       aria-pressed={selected}
-                      aria-label={`Seat ${label}, ${rupee(seat.price)}, ${STATE_LABEL[state]}`}
+                      aria-label={`Seat ${label}, ${rupee(seat.price)}, ${
+                        selected ? "selected" : STATE_LABEL[state]
+                      }`}
                       onClick={() => {
                         if (readOnly) return;
                         onSelect(seat, state);
@@ -101,17 +116,19 @@ export function SeatMap({
                         "tabular flex size-8 shrink-0 items-center justify-center border text-[0.64rem] leading-none transition-all duration-fast ease-ledger outline-none",
                         "focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
                         selected
-                          ? "ring-2 ring-stamp ring-offset-2 ring-offset-paper"
-                          : "",
-                        FILL[state],
+                          ? "bg-rise text-ink border-rise ring-2 ring-stamp ring-offset-2 ring-offset-paper hover:border-stamp"
+                          : FILL[state],
                         readOnly ? "cursor-default hover:translate-y-0" : "",
                       ].join(" ")}
                     >
-                      {label}
+                      {seat.col}
                     </button>
                   );
                 })}
               </div>
+              <span className="label-mono w-4 shrink-0 text-right text-ink3">
+                {row}
+              </span>
             </div>
           ))}
         </div>
