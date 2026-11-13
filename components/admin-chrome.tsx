@@ -60,7 +60,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
     <div className="mx-auto w-full max-w-6xl px-5 pt-8 pb-20 sm:px-8">
       <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-3">
         <div className="flex flex-wrap items-baseline gap-6">
-          <span className="font-heading text-xl">Event Booking</span>
+          <span className="font-heading text-xl">Event By Manya</span>
           <nav aria-label="Admin" className="label-mono flex flex-wrap gap-5">
             {TABS.map(([href, label]) => (
               <Link
@@ -100,7 +100,7 @@ function SignIn() {
   return (
     <div className="mx-auto w-full max-w-md px-5 py-20 sm:px-8">
       <p className="label-mono text-stamp">Admin</p>
-      <h1 className="mt-3 text-3xl font-medium">Sign in to the event booking</h1>
+      <h1 className="mt-3 text-3xl font-medium">Sign in to the Event By Manya</h1>
       <p className="mt-3 text-sm text-ink2">
         Staff access only. Sign in with the venue account email and password.
       </p>

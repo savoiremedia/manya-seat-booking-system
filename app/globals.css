@@ -209,6 +209,27 @@
   }
 }
 
+/* Lenis smooth-scroll requirements (only active while Lenis is running):
+   the height:auto override stops the html/body 100% heights from clamping
+   Lenis's measured scroll limit, which was cutting the page short of the
+   footer. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

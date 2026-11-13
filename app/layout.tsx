@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Anton, DM_Sans } from "next/font/google";
 import { Footer } from "@/components/footer";
+import { LenisProvider } from "@/components/lenis-provider";
 import "./globals.css";
 
 
@@ -19,7 +20,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Seat Booking — Event Booking",
+  title: "Event By Manya",
   description:
     "Pick a seat, pay by QR, upload the screenshot. Verified bookings get a receipt.",
 };
@@ -30,8 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${anton.variable} ${dmSans.variable} h-full`}
     >
+      <link href="/logo.jpeg" rel="icon" />
       <body className="flex min-h-full flex-col">
-        
+        <LenisProvider />
         <main className="flex flex-1 flex-col">{children}</main>
         <Footer />
       </body>

@@ -6,7 +6,7 @@ export function Navbar() {
       <div className="mx-auto flex w-full max-w-6xl  justify-between gap-4 px-5 py-4 sm:px-8">
         <Link href="/" className="group flex items-baseline gap-3">
           <span className="font-heading text-xl leading-none tracking-wide uppercase">
-            Event Booking
+            Event By Manya
           </span>
         </Link>
         <nav

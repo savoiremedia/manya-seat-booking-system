@@ -61,7 +61,7 @@ function ReceiptInner() {
         <p className="label-mono text-alarm">No receipt to show</p>
         <h1 className="mt-4 text-3xl">This booking isn't confirmed yet.</h1>
         <p className="mt-4 text-ink2">
-          Receipts appear once the payment is verified by the event booking.
+          Receipts appear once the payment is verified by the Event By Manya.
         </p>
         <Link
           href="/lookup"
@@ -102,7 +102,7 @@ function ReceiptInner() {
       {/* ── The ticket stub ─────────────────────────────── */}
       <article className="mt-6 border border-ink bg-surface shadow-lift">
         <div className="flex items-baseline justify-between border-b border-ink px-6 py-4">
-          <span className="label-mono text-ink3">Event Booking · Receipt</span>
+          <span className="label-mono text-ink3">Event By Manya · Receipt</span>
           <span className="label-mono tabular text-stamp">
             {booking.receiptNo}
           </span>

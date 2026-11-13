@@ -251,12 +251,12 @@ function BookingInner() {
               {rupees(booking.amount)}
             </p>
             <p className="label-mono mt-2 text-ink3">{ev.upi}</p>
-            <a
+            <Link
               href={upiUri}
               className="label-mono mt-4 border border-ink px-4 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
             >
               Open in UPI app
-            </a>
+            </Link>
           </div>
 
           <ol className="mt-6 flex flex-col gap-3 text-sm text-ink2">

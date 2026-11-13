@@ -247,11 +247,11 @@ values
   ('jazz-night', 'Jazz Under the Dome', 'JZ',
    'Trio set, two intervals, one very good bar.',
    'Fri 12 Dec 2026', '8:00 PM', 'The Dome, Sector 29', 'Gurugram',
-   'seatbooking@upi', 'Seat Booking Event Booking', 'on_sale'),
+   'seatbooking@upi', 'Seat Booking Event By Manya', 'on_sale'),
   ('founders-summit', 'Founders Summit 2026', 'FS',
    'Six talks, a demo floor, and the after-party.',
    'Sat 09 Jan 2027', '10:00 AM', 'Hall B, Trade Centre', 'Mumbai',
-   'seatbooking@upi', 'Seat Booking Event Booking', 'on_sale')
+   'seatbooking@upi', 'Seat Booking Event By Manya', 'on_sale')
 on conflict (slug) do update set
   name = excluded.name, code = excluded.code, tagline = excluded.tagline,
   date = excluded.date, time = excluded.time, venue = excluded.venue,
