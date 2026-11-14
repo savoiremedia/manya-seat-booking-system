@@ -102,7 +102,7 @@ function BookingInner() {
         </p>
         <Link
           href="/"
-          className="label-mono mt-6 inline-block border border-rule2 px-4 py-3 hover:border-ink"
+          className="label-mono mt-6 inline-block rounded-full border border-rule2 px-4 py-2 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
         >
           ← Back to events
         </Link>
@@ -114,11 +114,11 @@ function BookingInner() {
     return (
       <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-20 sm:px-8">
         <div
-          className="h-8 w-40 animate-pulse bg-tint"
+          className="h-9 w-32 animate-pulse rounded-full bg-tint"
           role="status"
           aria-label="Loading booking"
         />
-        <div className="mt-6 h-40 w-full animate-pulse bg-tint" />
+        <div className="mt-5 h-44 w-full animate-pulse rounded-3xl bg-tint" />
       </div>
     );
   }
@@ -185,23 +185,37 @@ function BookingInner() {
     <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-20 sm:px-8">
       <Link
         href={`/events/${ev.id}`}
-        className="label-mono text-ink3 hover:text-ink"
+        className="label-mono inline-flex items-center gap-1.5 rounded-full border border-rule2 bg-surface/70 px-3.5 py-1.5 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
       >
         ← Back to the seat map
       </Link>
 
-      <div className="mt-6 border-b border-ink pb-6">
-        <p className="label-mono text-stamp">Step 2 of 4 · Pay by QR</p>
-        <h1 className="mt-3 text-3xl font-medium sm:text-4xl">{ev.name}</h1>
-        <p className="label-mono mt-4 text-ink2">
-          {ev.date} · {ev.time} · Seat{seats.length === 1 ? "" : "s"} {seatLabel}
-        </p>
+      {/* ——— event header card ——— */}
+      <div className="mt-5 rounded-3xl border border-rule2 bg-surface px-5 py-6 shadow-lift sm:px-8 sm:py-7">
+        <span className="label-mono rounded-full border border-stamp px-2.5 py-1 text-stamp">
+          Step 2 of 4 · Pay by QR
+        </span>
+        <h1 className="mt-3 font-heading text-4xl leading-[1.02] break-words sm:text-5xl">
+          {ev.name}
+        </h1>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[ev.date, ev.time, `Seat${seats.length === 1 ? "" : "s"} ${seatLabel}`].map(
+            (t) => (
+              <span
+                key={t}
+                className="label-mono rounded-full border border-rule px-3 py-1.5 text-ink2"
+              >
+                {t}
+              </span>
+            ),
+          )}
+        </div>
       </div>
 
       {expired && (
         <p
           role="alert"
-          className="mt-6 border-l-2 border-alarm pl-3 text-sm text-alarm"
+          className="mt-6 rounded-lg border-l-4 border-alarm bg-stamptint/60 px-4 py-3 text-sm text-alarm"
         >
           This hold has expired — those seats are free again.{" "}
           <Link
@@ -214,16 +228,16 @@ function BookingInner() {
         </p>
       )}
 
-      <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-14">
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         {/* ── Pay ────────────────────────────────────────── */}
-        <section>
-          <div className="flex items-baseline justify-between border-b border-rule pb-3">
+        <section className="rounded-3xl border border-rule2 bg-surface p-5 shadow-lift sm:p-6">
+          <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
             <h2 className="label-mono text-ink3">1 · Scan &amp; pay</h2>
             {left !== null && !expired && (
               /* server bakes 00:00 (module-eval clock) vs client's live clock —
                  client value wins after hydration; suppress the #418 mismatch */
               <span
-                className="label-mono tabular text-alarm"
+                className="label-mono tabular rounded-full bg-stamptint px-2.5 py-1 text-alarm"
                 suppressHydrationWarning
               >
                 {mmss(left)} left
@@ -231,7 +245,7 @@ function BookingInner() {
             )}
           </div>
 
-          <div className="mt-6 flex flex-col items-center border border-rule2 bg-surface p-6">
+          <div className="mt-5 flex flex-col items-center rounded-2xl bg-tint px-4 py-6">
             {qr ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -239,11 +253,11 @@ function BookingInner() {
                 alt={`UPI QR code for ${rupees(booking.amount)}`}
                 width={224}
                 height={224}
-                className="size-56"
+                className="size-56 rounded-2xl bg-white p-1"
               />
             ) : (
               <div
-                className="size-56 animate-pulse bg-tint"
+                className="size-56 animate-pulse rounded-2xl bg-surface"
                 role="status"
                 aria-label="Rendering QR code"
               />
@@ -254,18 +268,18 @@ function BookingInner() {
             <p className="label-mono mt-2 text-ink3">{ev.upi}</p>
             <Link
               href={upiUri}
-              className="label-mono mt-4 border border-ink px-4 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+              className="label-mono mt-4 rounded-full border border-ink px-5 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint"
             >
               Open in UPI app
             </Link>
           </div>
 
-          <ol className="mt-6 flex flex-col gap-3 text-sm text-ink2">
-            <li className="border-b border-rule pb-3">
+          <ol className="mt-5 flex flex-col gap-3 text-sm text-ink2">
+            <li>
               <span className="label-mono mr-2 text-ink">01</span>
               Scan with any UPI app, or tap the button above.
             </li>
-            <li className="border-b border-rule pb-3">
+            <li>
               <span className="label-mono mr-2 text-ink">02</span>
               Pay exactly {rupees(booking.amount)} — no more, no less.
             </li>
@@ -277,8 +291,8 @@ function BookingInner() {
         </section>
 
         {/* ── Upload ─────────────────────────────────────── */}
-        <section>
-          <div className="flex items-baseline justify-between border-b border-rule pb-3">
+        <section className="rounded-3xl border border-rule2 bg-surface p-5 shadow-lift sm:p-6">
+          <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
             <h2 className="label-mono text-ink3">2 · Upload screenshot</h2>
             <span className="label-mono text-ink3">JPG/PNG · 2 MB</span>
           </div>
@@ -294,7 +308,7 @@ function BookingInner() {
               setDragging(false);
               void onPick(e.dataTransfer.files?.[0]);
             }}
-            className={`mt-6 border bg-surface p-4 transition-colors duration-fast ${
+            className={`mt-5 rounded-2xl border bg-tint p-4 transition-colors duration-fast ${
               dragging ? "border-stamp bg-stamptint" : "border-rule2"
             }`}
           >
@@ -313,7 +327,7 @@ function BookingInner() {
                 <img
                   src={preview}
                   alt="Your uploaded payment screenshot"
-                  className="max-h-72 w-full border border-rule object-contain"
+                  className="max-h-72 w-full rounded-xl border border-rule object-contain"
                 />
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <p className="label-mono text-book">Ready to submit</p>
@@ -341,7 +355,7 @@ function BookingInner() {
                   onClick={() => fileRef.current?.click()}
                   disabled={busy}
                   aria-busy={busy}
-                  className="label-mono border border-ink px-4 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:opacity-60"
+                  className="label-mono rounded-full border border-ink px-5 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint disabled:opacity-60"
                 >
                   Choose image
                 </button>
@@ -354,7 +368,7 @@ function BookingInner() {
             {error && (
               <p
                 role="alert"
-                className="border-l-2 border-alarm pl-3 text-sm text-alarm"
+                className="rounded-lg border-l-4 border-alarm bg-stamptint/60 px-3 py-2 text-sm text-alarm"
               >
                 {error}
               </p>
@@ -366,7 +380,7 @@ function BookingInner() {
             onClick={confirm}
             disabled={!preview || busy || expired}
             aria-busy={busy}
-            className="label-mono mt-5 w-full bg-ink px-4 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+            className="label-mono cursor-pointer mt-5 w-full rounded-full bg-ink px-4 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? "Working…" : "Submit for verification"}
           </button>
@@ -376,7 +390,7 @@ function BookingInner() {
             </p>
           )}
 
-          <div className="mt-6 border-t border-rule pt-4 text-sm text-ink2">
+          <div className="mt-6 rounded-2xl bg-tint px-4 py-3 text-sm text-ink2">
             <p className="label-mono text-ink3 mb-2">Your details</p>
             <dl className="flex flex-col gap-1.5">
               <div className="flex justify-between gap-4">
@@ -402,11 +416,11 @@ function BookingInner() {
 const PageFallback = () => (
   <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-20 sm:px-8">
     <div
-      className="h-8 w-40 animate-pulse bg-tint"
+      className="h-9 w-32 animate-pulse rounded-full bg-tint"
       role="status"
       aria-label="Loading booking"
     />
-    <div className="mt-6 h-40 w-full animate-pulse bg-tint" />
+    <div className="mt-5 h-44 w-full animate-pulse rounded-3xl bg-tint" />
   </div>
 );
 

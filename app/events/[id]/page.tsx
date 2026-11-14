@@ -15,7 +15,7 @@ export default async function EventPage({ params }: Params) {
         <h1 className="mt-4 text-3xl">No event with that name.</h1>
         <Link
           href="/"
-          className="label-mono mt-6 inline-block text-stamp underline underline-offset-4"
+          className="label-mono mt-6 inline-block rounded-full border border-rule2 bg-surface px-4 py-2 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
         >
           ← Back to events
         </Link>

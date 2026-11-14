@@ -14,6 +14,15 @@ const STATUS_TEXT: Record<BookingStatus, [string, string]> = {
   expired: ["Expired", "text-alarm"],
 };
 
+/** chip fill per status — tint only, never a new hue */
+const STATUS_BG: Record<BookingStatus, string> = {
+  held: "bg-tint",
+  pending_review: "bg-tint",
+  approved: "bg-booktint",
+  rejected: "bg-stamptint",
+  expired: "bg-stamptint",
+};
+
 interface Result extends Booking {
   seatLabel: string;
   eventName: string;
@@ -37,7 +46,10 @@ function HelpStrip({ reduce }: { reduce: boolean | null }) {
   const bodyY = useTransform(smooth, [0.25, 0.9], [12, 0]);
 
   return (
-    <div ref={ref} className="mt-14 grid gap-6 border-t border-ink py-8 md:grid-cols-[1.1fr_1fr]">
+    <div
+      ref={ref}
+      className="mt-14 grid gap-6 py-8 md:grid-cols-[1.1fr_1fr] "
+    >
       <motion.div
         style={reduce ? undefined : { opacity: bodyOpacity, y: bodyY }}
       >
@@ -107,10 +119,7 @@ export default function LookupPage() {
     setFailed(false);
   }
 
-  /* Most of this page sits in the first viewport, so above-fold content
-     gets a quick staggered entrance; the help strip below the fold is
-     scrubbed to scroll inside HelpStrip. Results rows animate when the
-     search completes. */
+
   const enter = (delay: number) =>
     reduce
       ? {}
@@ -123,8 +132,7 @@ export default function LookupPage() {
 
   return (
     <div className="relative">
-      {/* ——— top wash: rose tone at the page's top edge melting layer-by-layer
-           into paper, bookending the bottom blend into the footer ——— */}
+   
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[26rem]"
@@ -134,9 +142,7 @@ export default function LookupPage() {
         }}
       />
       <div className="relative mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8">
-      {/* ——— two-panel split: editorial left, search card right ——— */}
       <div className="grid gap-12 pt-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        {/* left column */}
         <div>
        
 
@@ -151,11 +157,16 @@ export default function LookupPage() {
 
         
 
-          <motion.ol {...enter(0.24)} className="mt-8 max-w-md border-t border-ink">
+          <motion.ol
+            {...enter(0.24)}
+            className="mt-8 max-w-md overflow-hidden rounded-3xl "
+          >
             {STEPS.map(([n, label], i) => (
               <li
                 key={n}
-                className="flex items-baseline gap-5 border-b border-rule py-6"
+                className={`flex items-baseline gap-5 px-5 py-7 ${
+                  i < STEPS.length - 1 ? "border-b border-rule" : ""
+                }`}
               >
                 <span className="label-mono text-stamp">{n}</span>
                 <span className="text-sm">{label}</span>
@@ -167,19 +178,19 @@ export default function LookupPage() {
         {/* right column — search card */}
         <motion.section
           {...enter(0.12)}
-          className="relative "
+          className="relative overflow-hidden rounded-3xl border border-rule2 bg-surface shadow-lift"
         >
-          {/* red top rule wipes in from the left */}
+          {/* accent top rule wipes in from the left — animate on mount:
+               whileInView never fires here (scaleX(0) = zero-area target) */}
           <motion.span
             aria-hidden
-            className="absolute inset-x-0 top-0 h-[3px] origin-left bg-stamp"
+            className="absolute inset-x-0 top-0 h-1 origin-left bg-stamp"
             {...(reduce
               ? {}
               : {
                   initial: { scaleX: 0 },
-                  whileInView: { scaleX: 1 },
-                  viewport: { once: true },
-                  transition: { duration: 0.7, delay: 0.2, ease: EASE },
+                  animate: { scaleX: 1 },
+                  transition: { duration: 0.7, delay: 0.4, ease: EASE },
                 })}
           />
 
@@ -206,7 +217,7 @@ export default function LookupPage() {
                     setTouched(false);
                   }}
                   placeholder="+91 98123 45678"
-                  className={`w-full flex-1 border bg-paper px-3.5 py-2 text-base outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+                  className={`w-full flex-1 rounded-lg border bg-paper px-3.5 py-2.5 text-base outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
                     touched && !q ? "border-alarm" : "border-rule2"
                   }`}
                 />
@@ -214,7 +225,7 @@ export default function LookupPage() {
                   type="submit"
                   disabled={searching}
                   aria-busy={searching}
-                  className="label-mono cursor-pointer inline-flex items-center justify-center gap-2.5 bg-ink px-4 py-2 text-paper transition-all duration-fast hover:bg-stamp focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:opacity-60"
+                  className="label-mono cursor-pointer inline-flex shrink-0 items-center justify-center gap-2.5 rounded-full bg-ink px-5 py-2.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:opacity-60"
                 >
                   {searching ? "Finding..." : "Find your ticket"}
                 </button>
@@ -234,7 +245,7 @@ export default function LookupPage() {
           </div>
 
           {/* ——— results / empty / error states ——— */}
-          <div className="border-t border-rule px-6 py-10 sm:px-8">
+          <div className="border-t border-rule px-6 pt-8 pb-8 sm:px-8">
             {!searched && (
               <div className="text-center" role="status">
                
@@ -250,7 +261,7 @@ export default function LookupPage() {
 
             {searching && (
               <div role="status">
-                <div className="h-16 w-full animate-pulse bg-tint" />
+                <div className="h-16 w-full animate-pulse rounded-2xl bg-tint" />
                 <span className="sr-only">Searching your bookings…</span>
               </div>
             )}
@@ -264,7 +275,7 @@ export default function LookupPage() {
                 <button
                   type="button"
                   onClick={() => setFailed(false)}
-                  className="label-mono mt-4 border border-rule2 px-4 py-2.5 transition-colors duration-fast hover:border-ink"
+                  className="label-mono mt-4 rounded-full border border-rule2 px-4 py-2 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
                 >
                   Dismiss
                 </button>
@@ -279,7 +290,7 @@ export default function LookupPage() {
                 <button
                   type="button"
                   onClick={clear}
-                  className="label-mono mt-4 border border-rule2 px-4 py-2.5 transition-colors duration-fast hover:border-ink"
+                  className="label-mono mt-4 rounded-full border border-rule2 px-4 py-2 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
                 >
                   Clear search
                 </button>
@@ -303,7 +314,7 @@ export default function LookupPage() {
                             ? `/receipt/${b.id}`
                             : `/booking/${b.id}/status`
                         }
-                        className="group grid gap-3 border-b border-rule py-5 transition-colors duration-fast hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:grid-cols-[1fr_auto] sm:items-center"
+                        className="group grid gap-3 rounded-2xl border-b border-rule px-2 py-4 -mx-2 transition-colors duration-fast hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface sm:grid-cols-[1fr_auto] sm:items-center"
                       >
                         <div>
                           <div className="flex flex-wrap items-baseline gap-x-3">
@@ -321,7 +332,11 @@ export default function LookupPage() {
                           </p>
                         </div>
                         <div className="flex items-center gap-6 sm:justify-end">
-                          <span className={`label-mono ${tone}`}>{label}</span>
+                          <span
+                            className={`label-mono rounded-full border border-rule2 px-2.5 py-1 ${tone} ${STATUS_BG[b.status]}`}
+                          >
+                            {label}
+                          </span>
                           <span className="tabular font-medium">
                             {rupees(b.amount)}
                           </span>

@@ -168,7 +168,7 @@ export function Footer() {
             "linear-gradient(180deg, #d9b094 0%, #c08a76 20%, #8a6557 42%, #56483f 68%, #352f2b 100%)",
         }}
       >
-        <div ref={contentRef} className="relative mx-auto w-full max-w-6xl px-5 pb-8 pt-10 sm:px-8 ">
+        <div ref={contentRef} className="relative mx-auto w-full max-w-7xl px-5 pb-8 pt-10 sm:px-8 ">
           <TypedWordmark />
 
           <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">

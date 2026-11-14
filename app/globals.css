@@ -37,16 +37,17 @@
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 
-  /* FORM — one radius: 0. Commit. */
-  --radius: 0;
-  --radius-xs: 0;
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-xl: 0;
-  --radius-2xl: 0;
-  --radius-3xl: 0;
-  --radius-4xl: 0;
+  /* FORM — one radius: 16px for boxes, rounded-full for pills/seats/badges.
+     Commit: no other value anywhere. */
+  --radius: 16px;
+  --radius-xs: 16px;
+  --radius-sm: 16px;
+  --radius-md: 16px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 16px;
 
   /* COLOR — sand ground, warm brown-black ink, one burnt accent.
      State colors (wait/book) appear ONLY as seat/booking data. */
@@ -67,7 +68,7 @@
   --color-booktint: #e2eee7;
   --color-alarm: #a4321f;
 
-  /* SHADOW — two only: contact + ambient. Overlay surfaces only. */
+  /* SHADOW — two only: contact + ambient. Raised + overlay surfaces. */
   --shadow-lift: 0 1px 0 0 var(--color-rule), 0 14px 32px -18px rgb(22 21 15 / 0.35);
 
   /* MOTION */
@@ -132,13 +133,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* one radius: every box size resolves to the single token */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+  --radius-4xl: var(--radius);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);

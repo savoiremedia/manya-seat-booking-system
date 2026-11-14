@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { rupees, shortTime } from "@/lib/format";
 import type { Booking, BookingStatus, EventDoc, Seat } from "@/lib/types";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const STEPS = [
   { key: "held", n: "01", label: "Seats held" },
@@ -104,12 +105,12 @@ function StatusInner() {
 
   if (missing && !payload) {
     return (
-      <div className="mx-auto w-full max-w-xl px-5 py-24 sm:px-8">
+      <div className="mx-auto w-full max-w-4xl px-5 py-24 sm:px-8">
         <p className="label-mono text-alarm">Booking not found</p>
         <h1 className="mt-4 text-3xl">Nothing under that reference.</h1>
         <Link
           href="/lookup"
-          className="label-mono mt-6 inline-block border border-rule2 px-4 py-3 hover:border-ink"
+          className="label-mono mt-6 inline-block rounded-full border border-rule2 px-4 py-2 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
         >
           Look it up by phone
         </Link>
@@ -119,13 +120,13 @@ function StatusInner() {
 
   if (!booking || !ev || !seats) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-5 pt-10 pb-20 sm:px-8">
+      <div className="mx-auto w-full max-w-4xl px-5 pt-10 pb-20 sm:px-8">
         <div
-          className="h-8 w-40 animate-pulse bg-tint"
+          className="h-9 w-32 animate-pulse rounded-full bg-tint"
           role="status"
           aria-label="Loading status"
         />
-        <div className="mt-6 h-32 w-full animate-pulse bg-tint" />
+        <div className="mt-5 h-44 w-full animate-pulse rounded-3xl bg-tint" />
       </div>
     );
   }
@@ -135,31 +136,34 @@ function StatusInner() {
   const done = booking.status === "approved";
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 pt-10 pb-20 sm:px-8">
+    <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-20 sm:px-8">
       <Link
         href={`/events/${ev.id}`}
-        className="label-mono text-ink3 hover:text-ink"
+        className="label-mono inline-flex items-center gap-1 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
       >
-        ← {ev.name}
+        <ChevronLeft size={20}/> {ev.name}
       </Link>
 
-      <div className="mt-6 border-b border-ink pb-6">
-        <p className="label-mono text-stamp">Step 4 of 4 · Status</p>
-        <h1 className={`mt-3 text-3xl font-medium sm:text-4xl ${copy.tone}`}>
+      {/* ——— status header card ——— */}
+      <div className="">
+       
+        <h1
+          className={`mt-3 font-heading text-3xl leading-[1.05] sm:text-4xl ${copy.tone}`}
+        >
           {copy.title}
         </h1>
-        <p className="mt-4 max-w-xl text-ink2">{copy.body}</p>
+        <p className="mt-4 max-w-2xl text-ink2">{copy.body}</p>
       </div>
 
-      {/* Ticket summary — a ledger row */}
-      <dl className="grid grid-cols-2 gap-x-8 border-b border-rule py-6 sm:grid-cols-4">
+      {/* Ticket summary — one rounded ledger card */}
+      <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 rounded-3xl  bg-surface px-5 py-5 shadow-lift sm:grid-cols-4">
         {[
           [seats.length === 1 ? "Seat" : "Seats", seatLabel],
           ["Paid", rupees(booking.amount)],
           ["Status", booking.status.replace("_", " ")],
           ["Ref", booking.id.toUpperCase()],
         ].map(([k, v]) => (
-          <div key={k} className="py-1">
+          <div key={k}>
             <dt className="label-mono text-ink3">{k}</dt>
             <dd className="tabular mt-1 text-base font-medium capitalize">
               {v}
@@ -168,15 +172,15 @@ function StatusInner() {
         ))}
       </dl>
 
-      {/* Timeline */}
-      <ol className="mt-10">
+      {/* Timeline — rounded card, status as chips */}
+      <ol className="mt-6 overflow-hidden rounded-3xl bg-surface shadow-lift">
         {STEPS.map((s, i) => {
           const state =
             i < current ? "done" : i === current ? "now" : "todo";
           return (
             <li
               key={s.key}
-              className="grid grid-cols-[3rem_1fr_auto] items-baseline gap-4 border-b border-rule py-4"
+              className="grid grid-cols-[3rem_1fr_auto] items-center gap-4 border-b border-rule px-5 py-4 last:border-b-0"
             >
               <span
                 className={`label-mono ${
@@ -192,12 +196,16 @@ function StatusInner() {
               >
                 {s.label}
               </span>
-              <span className="label-mono text-ink3">
-                {state === "done"
-                  ? "Done"
-                  : state === "now"
-                    ? "Now"
-                    : "—"}
+              <span
+                className={`label-mono  rounded-full  px-2 ${
+                  state === "done"
+                    ? " bg-booktint text-book"
+                    : state === "now"
+                      ? " bg-stamptint text-stamp"
+                      : " text-ink3"
+                }`}
+              >
+                {state === "done" ? "Done" : state === "now" ? "Now" : "—"}
               </span>
             </li>
           );
@@ -211,34 +219,35 @@ function StatusInner() {
         </p>
       )}
 
-      <div className="mt-10 flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap gap-3">
         {booking.status === "held" && (
           <Link
             href={`/booking/${booking.id}`}
-            className="label-mono bg-ink px-5 py-3 text-paper transition-all duration-fast hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
+            className="label-mono inline-flex gap-3 items-center rounded-full bg-ink px-5 py-3 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
           >
-            Back to payment →
+            <ChevronLeft /> Back to payment
           </Link>
         )}
         {done && (
           <Link
             href={`/receipt/${booking.id}`}
-            className="label-mono bg-ink px-5 py-3 text-paper transition-all duration-fast hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
+            className="label-mono inline-flex items-center gap-2
+             rounded-full bg-ink px-5 py-3 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
           >
-            View receipt →
+            View receipt <ChevronRight />
           </Link>
         )}
         {(booking.status === "rejected" || booking.status === "expired") && (
           <Link
             href={`/events/${ev.id}`}
-            className="label-mono bg-ink px-5 py-3 text-paper transition-all duration-fast hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
+            className="label-mono rounded-full bg-ink px-5 py-3 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
           >
             Pick your seats again →
           </Link>
         )}
         <Link
           href="/lookup"
-          className="label-mono border border-rule2 px-5 py-3 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
+          className="label-mono rounded-full border border-rule2 px-5 py-3 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
         >
           All my bookings
         </Link>
@@ -253,13 +262,13 @@ function StatusInner() {
 }
 
 const StatusFallback = () => (
-  <div className="mx-auto w-full max-w-3xl px-5 pt-10 pb-20 sm:px-8">
+  <div className="mx-auto w-full max-w-4xl px-5 pt-10 pb-20 sm:px-8">
     <div
-      className="h-8 w-40 animate-pulse bg-tint"
+      className="h-9 w-32 animate-pulse rounded-full bg-tint"
       role="status"
       aria-label="Loading status"
     />
-    <div className="mt-6 h-32 w-full animate-pulse bg-tint" />
+    <div className="mt-5 h-44 w-full animate-pulse rounded-3xl bg-tint" />
   </div>
 );
 

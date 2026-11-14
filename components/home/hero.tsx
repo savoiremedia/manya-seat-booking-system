@@ -59,15 +59,15 @@ export function Hero() {
   return (
     <MotionConfig reducedMotion="user">
       <section ref={heroRef} style={{ backgroundImage: BACKDROP }}>
-        <header className="mb-20">
+        <header className="mb-24">
           <div className=" absolute w-full top-0 z-40 ">
             <Navbar />
           </div>
         </header>
         <div className="relative flex md:min-h-screen flex-col justify-between overflow-hidden px-5 pt-12 pb-14 sm:px-8">
-          <div className="mx-auto w-full max-w-6xl lg:space-y-10 flex flex-col justify-center items-center">
+          <div className="mx-auto w-full max-w-7xl lg:space-y-10 flex flex-col justify-center items-center">
             <motion.h1
-              className="mt-6 md:text-center text-[clamp(2.75rem,8.5vw,10rem)] leading-[0.92] tracking-[-0.02em] text-ink uppercase"
+              className="mt-6 sm:text-center text-[clamp(4rem,8.5vw,10rem)] leading-[0.92] tracking-[-0.02em] text-ink uppercase"
               style={reduce ? undefined : { fontSize: headingSize }}
             >
               Every seat priced
@@ -92,7 +92,7 @@ export function Hero() {
             </motion.div>
 
             <motion.p
-              className="max-w-xl lg:max-w-4xl lg:text-center mt-14 text-lg leading-relaxed text-paper sm:text-xl"
+              className="max-w-xl lg:max-w-4xl lg:text-center mt-14 text-[18px] text-balance sm:text-lg leading-relaxed text-paper md:text-xl"
               initial="light"
               whileInView="full"
               viewport={{ once: true, amount: 0.5 }}

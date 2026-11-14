@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { rupees, shortTime } from "@/lib/format";
 import type { Booking, EventDoc, Seat } from "@/lib/types";
+import { ChevronLeft } from "lucide-react";
 
 interface Payload {
   booking: Booking;
@@ -92,20 +93,20 @@ function ReceiptInner() {
   return (
     <div className="mx-auto w-full max-w-2xl px-5 pt-10 pb-20 sm:px-8">
       <div className="no-print flex items-baseline justify-between">
-        <Link href="/lookup" className="label-mono text-ink3 hover:text-ink">
-          ← My bookings
+        <Link href="/lookup" className="label-mono inline-flex items-center text-ink3 hover:text-ink">
+          <ChevronLeft /> My bookings
         </Link>
         <button
           type="button"
           onClick={() => window.print()}
-          className="label-mono border border-rule2 px-4 py-2 transition-colors duration-fast hover:border-ink hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+          className="label-mono rounded-full cursor-pointer border border-rule2 px-4 py-2 transition-colors duration-fast hover:border-ink hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
         >
           Print / Save PDF
         </button>
       </div>
 
       {/* ── The ticket stub ─────────────────────────────── */}
-      <article className="mt-6 border border-ink bg-surface shadow-lift">
+      <article className="mt-6  bg-surface shadow-lift ">
         <div className="flex items-baseline justify-between border-b border-ink px-6 py-4">
           <span className="label-mono text-ink3">Event By Manya · Receipt</span>
           <span className="label-mono tabular text-stamp">
@@ -113,7 +114,7 @@ function ReceiptInner() {
           </span>
         </div>
 
-        <div className="px-6 pt-7 pb-6">
+        <div className="px-6 pt-7 pb-6 ">
           <p className="label-mono text-ink3">
             Admit {seats.length}
           </p>

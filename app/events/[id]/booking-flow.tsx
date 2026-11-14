@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { Legend, SeatMap } from "@/components/seat-map";
 import { mmss, rupees } from "@/lib/format";
 import { useSeatRows } from "@/lib/realtime";
@@ -35,7 +35,9 @@ function Countdown({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left]);
   if (left <= 0) return null;
-  return <p className="label-mono text-alarm">Seats held — {mmss(left)} left</p>;
+  return (
+    <p className="label-mono text-alarm">Seats held — {mmss(left)} left</p>
+  );
 }
 
 function Field({
@@ -74,7 +76,7 @@ function Field({
         aria-describedby={error ? `${id}-err` : undefined}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
-        className={`mt-1.5 w-full border bg-paper px-3 py-2.5 text-base outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+        className={`mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 text-base outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
           error ? "border-alarm" : "border-rule2"
         }`}
       />
@@ -129,7 +131,11 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
   }, [states, picked, hold]);
 
   const counts = useMemo(() => {
-    const c: Record<SeatState, number> = { available: 0, pending: 0, booked: 0 };
+    const c: Record<SeatState, number> = {
+      available: 0,
+      pending: 0,
+      booked: 0,
+    };
     seats.forEach((s) => (c[liveStates[s.id] ?? "available"] += 1));
     return c;
   }, [seats, liveStates]);
@@ -254,14 +260,19 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     setHold(null);
     setPicked([]);
     setPopupOpen(false);
-    setNotice("Your hold expired — those seats are free again. Pick them if you still want them.");
+    setNotice(
+      "Your hold expired — those seats are free again. Pick them if you still want them.",
+    );
     setForm({ name: "", email: "", phone: "" });
   }, []);
 
   function validate(): Errors {
     const e: Errors = {};
     if (!form.name.trim()) e.name = "Enter the name for the ticket.";
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+    if (
+      form.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    )
       e.email = "Enter a valid email, or leave it blank.";
     if (form.phone.replace(/\D/g, "").length < 10)
       e.phone = "Enter a 10-digit phone number.";
@@ -371,35 +382,37 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-7xl px-5 pt-8 pb-24 sm:px-8 sm:pb-20">
+      <div className="relative mx-auto w-full max-w-7xl px-5 pt-8 pb-32 sm:px-8 sm:pb-24">
         <Link
           href="/"
-          className="label-mono text-ink3 transition-colors duration-fast hover:text-ink"
+          className="label-mono inline-flex items-center gap-1.5 rounded-full border bg-surface/70 px-3.5 py-1.5 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
         >
-          ← All events
+          <ChevronLeft /> All events
         </Link>
 
-        {/* ——— compact event header ——— */}
-        <div className="mt-5 flex flex-col gap-4 border-b border-ink pb-5 sm:mt-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <p className="label-mono text-stamp">{ev.code} · Now booking</p>
-            <h1 className="mt-2 font-heading text-3xl leading-[1.05] break-words sm:text-4xl">
-              {ev.name}
-            </h1>
-            <p className="label-mono mt-3 text-ink2">
-              {ev.date} · {ev.time} · {ev.venue}, {ev.city}
-            </p>
-          </div>
-          <div className="shrink-0 sm:pb-1">
-            <Legend counts={{ ...counts, selected: picked.length }} withSelected />
+        {/* ——— event header card ——— */}
+        <div className="mt-5 rounded-3xl   px-5 py-6 shadow-lift sm:mt-6 sm:px-8 sm:py-7">
+
+          <h1 className="mt-3 font-heading text-4xl leading-[1.02] break-words sm:text-5xl">
+            {ev.name}
+          </h1>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[ev.date, ev.time, `${ev.venue}, ${ev.city}`].map((t) => (
+              <span
+                key={t}
+                className="label-mono rounded-full border border-rule px-3 py-1.5 text-ink2"
+              >
+                {t}
+              </span>
+            ))}
           </div>
         </div>
 
         {/* ——— map + booking summary ——— */}
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
           {/* map card */}
-          <div className="min-w-0 border border-rule2 bg-surface">
-            <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
+          <div className="min-w-0 rounded-3xl border border-rule2 bg-surface shadow-lift">
+            <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-4 sm:px-6">
               <div>
                 <p className="font-heading text-lg leading-none">Standard</p>
                 <p className="label-mono mt-1.5 tabular text-ink3">
@@ -407,38 +420,38 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   {priceRange.max.toLocaleString("en-IN")} per seat
                 </p>
               </div>
-              <span className="label-mono shrink-0 border border-stamp px-2.5 py-1 text-stamp">
-                Now booking
-              </span>
+           
             </div>
 
-            <div className="px-3 py-6 sm:px-6">
-              <SeatMap
-                rows={ev.rows}
-                cols={ev.cols}
-                seats={seats}
-                states={liveStates}
-                selectedIds={picked.map((s) => s.id)}
-                onSelect={onSelect}
-              />
+            <div className="px-4 py-6 sm:px-6">
+              <div className="rounded-2xl bg-tint px-3 py-5 sm:px-5">
+                <SeatMap
+                  rows={ev.rows}
+                  cols={ev.cols}
+                  seats={seats}
+                  states={liveStates}
+                  selectedIds={picked.map((s) => s.id)}
+                  onSelect={onSelect}
+                />
+              </div>
             </div>
 
             {notice && !popupOpen && (
-              <p className="border-t border-rule px-4 py-3 text-sm text-alarm sm:px-5">
+              <p className="mx-4 mb-4 rounded-lg border-l-4 border-alarm bg-stamptint/60 px-4 py-3 text-sm text-alarm sm:mx-6">
                 {notice}
               </p>
             )}
 
             {/* picked-seat chip rail (mobile only — desktop uses the aside) */}
             {picked.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto border-t border-rule px-4 py-3 lg:hidden">
+              <div className="flex items-center gap-2 overflow-x-auto border-t border-rule px-4 py-3 lg:hidden sm:px-6">
                 {picked.map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => removePick(s.id)}
                     aria-label={`Remove seat ${s.label}`}
-                    className="label-mono flex shrink-0 items-center gap-1.5 border border-rise bg-rise px-2 py-1 text-ink transition-colors duration-fast hover:border-stamp"
+                    className="label-mono flex shrink-0 items-center gap-1.5 rounded-full border border-rise bg-rise px-3 py-1.5 text-ink transition-colors duration-fast hover:border-stamp"
                   >
                     {s.label}
                     <X size={12} strokeWidth={2.5} aria-hidden />
@@ -447,7 +460,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 <button
                   type="button"
                   onClick={() => setPicked([])}
-                  className="label-mono shrink-0 px-2 py-1 text-ink3 underline underline-offset-2 transition-colors duration-fast hover:text-ink"
+                  className="label-mono shrink-0 rounded-full border border-rule px-3 py-1.5 text-ink3 underline underline-offset-2 transition-colors duration-fast hover:text-ink"
                 >
                   Clear all
                 </button>
@@ -455,15 +468,14 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
             )}
           </div>
 
+          
+
           {/* desktop booking-summary aside */}
-          <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-            <div className="border border-ink bg-surface">
-              <div className="flex items-center justify-between border-b border-ink px-5 py-3">
-                <span className="label-mono text-ink3">Booking summary</span>
-                <span className="label-mono border border-ink px-2 py-0.5 text-ink">
-                  {ev.code}
-                </span>
-              </div>
+          <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
+            <div className="overflow-hidden rounded-3xl border border-ink bg-surface shadow-lift">
+              <p className="label-mono bg-ink px-5 py-3 text-paper">
+                Booking summary
+              </p>
 
               <div className="border-b border-rule px-5 py-4">
                 <p className="font-heading text-lg leading-snug">{ev.name}</p>
@@ -494,14 +506,14 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     five per booking.
                   </p>
                 ) : (
-                  <ul className="mt-2 flex flex-wrap gap-2">
+                  <ul className="mt-2.5 flex flex-wrap gap-2">
                     {picked.map((s) => (
                       <li key={s.id}>
                         <button
                           type="button"
                           onClick={() => removePick(s.id)}
                           aria-label={`Remove seat ${s.label}`}
-                          className="label-mono flex items-center gap-1.5 border border-rise bg-rise px-2 py-1 text-ink transition-colors duration-fast hover:border-stamp"
+                          className="label-mono flex items-center gap-1.5 rounded-full border border-rise bg-rise px-3 py-1.5 text-ink transition-colors duration-fast hover:border-stamp"
                         >
                           {s.label}
                           <X size={12} strokeWidth={2.5} aria-hidden />
@@ -514,15 +526,10 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
 
               <div className="px-5 py-4">
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="text-ink2">
-                    Tickets ({picked.length})
-                  </span>
+                  <span className="text-ink2">Tickets ({picked.length})</span>
                   <span className="tabular">{rupees(total)}</span>
                 </div>
-                <div className="mt-1.5 flex items-baseline justify-between text-sm">
-                  <span className="text-ink2">Booking fee</span>
-                  <span>None</span>
-                </div>
+
                 <div className="mt-3 flex items-baseline justify-between border-t border-dashed border-rule2 pt-3">
                   <span className="label-mono text-ink3">Amount payable</span>
                   <span className="tabular text-2xl font-semibold">
@@ -533,7 +540,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   type="button"
                   disabled={picked.length === 0}
                   onClick={() => setPopupOpen(true)}
-                  className="label-mono mt-4 w-full bg-ink px-4 py-3 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                  className="label-mono cursor-pointer mt-4 w-full rounded-full bg-ink px-4 py-3 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {picked.length === 0
                     ? "Pick seats to continue"
@@ -546,15 +553,23 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
             </div>
           </aside>
         </div>
+        <div className="mt-6 shrink-0">
+          <Legend
+            counts={{ ...counts, selected: picked.length }}
+            withSelected
+          />
+        </div>
       </div>
 
-      {/* ——— mobile sticky pay bar ——— */}
+      {/* ——— mobile sticky pay bar: floating rounded card, never flush
+           against the viewport so it can't sit on top of content ——— */}
       {picked.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-paper px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-ink bg-paper/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lift backdrop-blur-sm lg:hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="label-mono text-ink">
-                {picked.length} {picked.length === 1 ? "seat" : "seats"} selected
+                {picked.length} {picked.length === 1 ? "seat" : "seats"}{" "}
+                selected
               </p>
               <p className="label-mono mt-0.5 truncate tabular text-ink3">
                 {pickedLabels} · {rupees(total)}
@@ -563,7 +578,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
             <button
               type="button"
               onClick={() => setPopupOpen(true)}
-              className="label-mono shrink-0 bg-ink px-4 py-2.5 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp active:translate-y-px"
+              className="label-mono shrink-0 rounded-full bg-ink px-5 py-2.5 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp active:translate-y-px"
             >
               Pay {rupees(total)} →
             </button>
@@ -591,7 +606,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="confirm-title"
-              className="relative z-10 max-h-[92vh] w-full max-w-md overflow-y-auto border border-ink bg-paper shadow-lift"
+              className="relative z-10 max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-ink bg-paper shadow-lift"
               initial={reduceMotion ? false : { y: 56, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={reduceMotion ? { opacity: 0 } : { y: 40, opacity: 0 }}
@@ -601,15 +616,15 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   : { duration: 0.34, ease: [0.16, 1, 0.3, 1] }
               }
             >
-              <div className="flex items-start justify-between gap-4 border-b border-ink px-5 py-4">
+              <div className="flex items-start justify-between gap-4 border-b border-ink bg-ink px-5 py-4 text-paper">
                 <div className="min-w-0">
                   <h2
                     id="confirm-title"
-                    className="font-heading text-2xl leading-none"
+                    className="font-heading text-2xl leading-none text-paper"
                   >
                     Confirm your seats
                   </h2>
-                  <p className="label-mono mt-1.5 truncate tabular text-ink3">
+                  <p className="label-mono mt-1.5 truncate tabular text-paper/75">
                     {pickedLabels} · {rupees(total)}
                   </p>
                 </div>
@@ -617,24 +632,19 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   type="button"
                   onClick={closePopup}
                   aria-label="Close"
-                  className="-mr-1.5 -mt-1 shrink-0 p-1.5 text-ink2 transition-colors duration-fast hover:text-ink focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                  className="-mr-1.5 -mt-1 shrink-0 rounded-full p-1.5 text-paper/75 transition-colors duration-fast hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
                 >
                   <X size={20} aria-hidden />
                 </button>
               </div>
 
               <form onSubmit={submit} noValidate className="px-5 py-4">
-                <div className="border border-rule bg-surface px-4 py-3">
+                <div className="rounded-2xl border border-rule bg-surface px-4 py-3">
                   <div className="flex items-baseline justify-between text-sm">
-                    <span className="text-ink2">
-                      Tickets ({picked.length})
-                    </span>
+                    <span className="text-ink2">Tickets ({picked.length})</span>
                     <span className="tabular">{rupees(total)}</span>
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between text-sm">
-                    <span className="text-ink2">Booking fee</span>
-                    <span>None</span>
-                  </div>
+                 
                   <div className="mt-2.5 flex items-baseline justify-between border-t border-dashed border-rule2 pt-2.5">
                     <span className="label-mono text-ink3">Total payable</span>
                     <span className="tabular text-xl font-semibold">
@@ -643,7 +653,10 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   </div>
                   {hold && (
                     <div className="mt-2.5 border-t border-rule pt-2.5">
-                      <Countdown expiresAt={hold.expiresAt} onExpire={onExpire} />
+                      <Countdown
+                        expiresAt={hold.expiresAt}
+                        onExpire={onExpire}
+                      />
                     </div>
                   )}
                 </div>
@@ -685,7 +698,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 {notice && (
                   <p
                     role="alert"
-                    className="mt-3 border-l-2 border-alarm pl-3 text-sm text-alarm"
+                    className="mt-3 rounded-lg border-l-4 border-alarm bg-stamptint/60 px-3 py-2 text-sm text-alarm"
                   >
                     {notice}
                   </p>
@@ -695,7 +708,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   type="submit"
                   disabled={busy || picked.length === 0}
                   aria-busy={busy}
-                  className="label-mono mt-4 w-full bg-ink px-4 py-3 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+                  className="label-mono cursor-pointer mt-4 w-full rounded-full bg-ink px-4 py-3.5 text-paper transition-colors duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy
                     ? "Working…"

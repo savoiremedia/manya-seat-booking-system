@@ -57,7 +57,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-8 pb-20 sm:px-8">
+    <div className="mx-auto w-full max-w-7xl px-5 pt-8 pb-20 sm:px-8">
       <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-3">
         <div className="flex flex-wrap items-baseline gap-6">
           <span className="font-heading text-xl">Event By Manya</span>

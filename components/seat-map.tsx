@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Lock } from "lucide-react";
 import type { Seat, SeatState } from "@/lib/types";
 
 const FILL: Record<SeatState, string> = {
@@ -28,24 +29,40 @@ export function Legend({
     label: string;
     swatch: string;
   }[] = [
-    { state: "available", label: "White — unbooked", swatch: "bg-surface border-rule2" },
+    {
+      state: "available",
+      label: "Unbooked",
+      swatch: "bg-surface border-rule2",
+    },
     ...(withSelected
-      ? [{ state: "selected" as const, label: "Blush — selected", swatch: "bg-rise border-rise" }]
+      ? [
+          {
+            state: "selected" as const,
+            label: "Selected",
+            swatch: "bg-rise border-rise",
+          },
+        ]
       : []),
-    { state: "pending", label: "Grey — waiting", swatch: "bg-wait border-wait" },
-    { state: "booked", label: "Green — booked", swatch: "bg-book border-book" },
+    { state: "pending", label: "Waiting", swatch: "bg-wait border-wait" },
+    { state: "booked", label: "Booked", swatch: "bg-book border-book" },
   ];
   return (
-    <ul className="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <ul className="flex flex-wrap items-center gap-2">
       {items.map((it) => (
-        <li key={it.state} className="flex items-center gap-2.5">
+        <li
+          key={it.state}
+          className="flex items-center gap-2 px-3 py-1.5"
+        >
           <span
             aria-hidden
-            className={`inline-block h-3.5 w-3.5 border ${it.swatch}`}
+            className={`inline-block size-4 rounded-xl  ${it.swatch}`}
           />
-          <span className="text-sm text-ink2">{it.label}</span>
-          <span className="label-mono tabular text-ink3">
-            {it.state === "selected" ? (counts.selected ?? 0) : counts[it.state]}
+          <span className="text-sm text-ink2">
+            {it.label} (
+            {it.state === "selected"
+              ? (counts.selected ?? 0)
+              : counts[it.state]}
+            )
           </span>
         </li>
       ))}
@@ -75,22 +92,22 @@ export function SeatMap({
 
   return (
     <div className="w-full overflow-x-auto pb-2">
-      <div className="min-w-[560px]">
-        {/* stage */}
-        <div className="mb-8 flex flex-col items-center gap-1.5">
-          <div className="h-px w-full bg-ink" />
+      <div className="min-w-[500px]">
+        {/* stage — soft arc, the one curve on the page */}
+        <div className="mb-7 flex flex-col items-center gap-1.5">
+          <div className="h-7 w-full max-w-md rounded-t-full border-t-2 border-ink" />
           <span className="label-mono text-ink3">Stage</span>
         </div>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col items-center gap-2.5">
           {rows.map((row) => (
-            <div key={row} className="flex items-center gap-2.5">
+            <div key={row} className="flex items-center gap-3">
               <span className="label-mono w-4 shrink-0 text-ink3">{row}</span>
-              <div className="flex flex-1 items-center justify-center gap-2">
+              <div className="flex items-center justify-center gap-2">
                 {Array.from({ length: cols }, (_, i) => {
                   const label = `${row}${i + 1}`;
                   const seat = byLabel.get(label);
-                  if (!seat) return <span key={label} className="size-8" />;
+                  if (!seat) return <span key={label} className="size-10" />;
                   const state = states[seat.id] ?? "available";
                   const selected = (selectedIds ?? []).includes(seat.id);
                   return (
@@ -99,7 +116,9 @@ export function SeatMap({
                       type="button"
                       // aria-disabled, not [disabled]: a disabled button
                       // swallows mouse/focus events and kills the price readout
-                      aria-disabled={readOnly || (!selected && state !== "available")}
+                      aria-disabled={
+                        readOnly || (!selected && state !== "available")
+                      }
                       aria-pressed={selected}
                       aria-label={`Seat ${label}, ${rupee(seat.price)}, ${
                         selected ? "selected" : STATE_LABEL[state]
@@ -107,21 +126,40 @@ export function SeatMap({
                       onClick={() => {
                         if (readOnly) return;
                         onSelect(seat, state);
+                        // touch has no hover — surface the price on tap too
+                        setHover(seat);
                       }}
                       onMouseEnter={() => setHover(seat)}
                       onMouseLeave={() => setHover(null)}
                       onFocus={() => setHover(seat)}
                       onBlur={() => setHover(null)}
                       className={[
-                        "tabular flex size-8 shrink-0 items-center justify-center border text-[0.64rem] leading-none transition-all duration-fast ease-ledger outline-none",
-                        "focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
+                        "tabular flex size-12 md:size-13 xl:size-14 2xl:size-15 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border leading-none transition-all duration-fast ease-ledger outline-none",
+                        "focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint",
                         selected
-                          ? "bg-rise text-ink border-rise ring-2 ring-stamp ring-offset-2 ring-offset-paper hover:border-stamp"
+                          ? "bg-rise text-ink border-stamp"
                           : FILL[state],
                         readOnly ? "cursor-default hover:translate-y-0" : "",
                       ].join(" ")}
                     >
-                      {seat.col}
+                      {state === "available" && !selected && (
+                        <span className="text-[0.8rem] font-medium">
+                          {seat.col}
+                        </span>
+                      )}
+                      {state === "booked" && !selected ? (
+                        /* booked — a lock says "taken" faster than a price */
+                        <Lock
+                          size={20}
+                          strokeWidth={2}
+                          aria-hidden
+                          className="text-paper"
+                        />
+                      ) : (
+                        <span className="text-[0.58rem] md:text-[0.75rem]">
+                          {shortPrice(seat.price)}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -133,11 +171,11 @@ export function SeatMap({
           ))}
         </div>
 
-        <div className="mt-8 flex min-h-6 items-center justify-center">
+        <div className="mt-7 flex min-h-6 items-center justify-center">
           <p className="label-mono text-ink3">
             {hover
               ? `${hover.label} · ₹${hover.price.toLocaleString("en-IN")}`
-              : "Hover a seat for its price"}
+              : "Pick up to 5 seats"}
           </p>
         </div>
       </div>
@@ -147,4 +185,11 @@ export function SeatMap({
 
 function rupee(n: number) {
   return "₹" + n.toLocaleString("en-IN");
+}
+
+/** Compact seat price: ₹870 · ₹1k · ₹1.4k */
+function shortPrice(n: number) {
+  if (n < 1000) return `₹${n}`;
+  const k = n / 1000;
+  return `₹${k % 1 === 0 ? k : k.toFixed(1)}k`;
 }
