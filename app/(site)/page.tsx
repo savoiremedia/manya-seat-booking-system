@@ -44,6 +44,7 @@ export default function Home() {
       <Suspense fallback={<EventsFallback />}>
         <LiveEvents />
       </Suspense>
+      
     </>
   );
 }

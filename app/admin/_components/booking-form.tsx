@@ -1,0 +1,137 @@
+"use client";
+
+import type { FormEvent } from "react";
+import type { EventRow } from "@/lib/db";
+import { rupees } from "@/lib/format";
+import type { Seat } from "@/lib/types";
+
+export type BookForm = { name: string; phone: string; email: string };
+export type BookErrors = { name?: string; phone?: string; email?: string };
+
+export function BookingForm({
+  ev,
+  selected,
+  form,
+  errors,
+  busy,
+  notice,
+  onField,
+  onSubmit,
+}: {
+  ev: EventRow;
+  selected: Seat[];
+  form: BookForm;
+  errors: BookErrors;
+  busy: boolean;
+  notice: string | null;
+  onField: (field: keyof BookForm, value: string) => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="mt-10 rounded-3xl border border-rule2 bg-surface p-5 shadow-lift sm:p-6"
+    >
+      <p className="label-mono text-ink3">3 · Details for {ev.name}</p>
+      <p className="mt-2 text-lg font-medium">
+        Seat{selected.length === 1 ? "" : "s"}{" "}
+        {selected.map((s) => s.label).join(", ")} ·{" "}
+        <span className="tabular">
+          {rupees(selected.reduce((sum, s) => sum + s.price, 0))}
+        </span>
+      </p>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <div>
+          <label htmlFor="a-name" className="label-mono block text-ink2">
+            Name
+          </label>
+          <input
+            id="a-name"
+            type="text"
+            autoComplete="name"
+            value={form.name}
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? "a-name-err" : undefined}
+            onChange={(e) => onField("name", e.target.value)}
+            className={`mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+              errors.name ? "border-alarm" : "border-rule2"
+            }`}
+          />
+          <div className="mt-1 min-h-4">
+            {errors.name && (
+              <p id="a-name-err" className="text-xs text-alarm">{errors.name}</p>
+            )}
+          </div>
+        </div>
+        <div>
+          <label htmlFor="a-phone" className="label-mono block text-ink2">
+            Phone
+          </label>
+          <input
+            id="a-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={form.phone}
+            aria-invalid={!!errors.phone}
+            aria-describedby={errors.phone ? "a-phone-err" : undefined}
+            onChange={(e) => onField("phone", e.target.value)}
+            placeholder="+91 98123 45678"
+            className={`mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+              errors.phone ? "border-alarm" : "border-rule2"
+            }`}
+          />
+          <div className="mt-1 min-h-4">
+            {errors.phone && (
+              <p id="a-phone-err" className="text-xs text-alarm">{errors.phone}</p>
+            )}
+          </div>
+        </div>
+        <div>
+          <label htmlFor="a-email" className="label-mono block text-ink2">
+            Email (optional)
+          </label>
+          <input
+            id="a-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={form.email}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "a-email-err" : undefined}
+            onChange={(e) => onField("email", e.target.value)}
+            placeholder="name@example.com"
+            className={`mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+              errors.email ? "border-alarm" : "border-rule2"
+            }`}
+          />
+          <div className="mt-1 min-h-4">
+            {errors.email && (
+              <p id="a-email-err" className="text-xs text-alarm">{errors.email}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {notice && (
+        <p role="alert" className="mt-3 text-sm text-alarm">
+          {notice}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={busy}
+        aria-busy={busy}
+        className="label-mono mt-5 w-full rounded-full bg-ink px-6 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:opacity-60"
+      >
+        {busy
+          ? "Booking…"
+          : `Book & issue receipt · ${rupees(
+              selected.reduce((sum, s) => sum + s.price, 0),
+            )}`}
+      </button>
+    </form>
+  );
+}

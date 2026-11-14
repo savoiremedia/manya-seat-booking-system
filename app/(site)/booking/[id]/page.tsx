@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { mmss, rupees } from "@/lib/format";
 import type { Booking, EventDoc, Seat } from "@/lib/types";
+import { ChevronLeft } from "lucide-react";
 
 interface Payload {
   booking: Booking;
@@ -182,20 +183,18 @@ function BookingInner() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-20 sm:px-8">
+    <div className="mx-auto w-full max-w-7xl px-5 pt-10 pb-20 sm:px-8">
       <Link
         href={`/events/${ev.id}`}
-        className="label-mono inline-flex items-center gap-1.5 rounded-full border border-rule2 bg-surface/70 px-3.5 py-1.5 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
+        className="label-mono inline-flex items-center gap-1.5 rounded-full border  bg-surface/70 px-3.5 py-1.5 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
       >
-        ← Back to the seat map
+        <ChevronLeft /> Back to the seat map
       </Link>
 
       {/* ——— event header card ——— */}
-      <div className="mt-5 rounded-3xl border border-rule2 bg-surface px-5 py-6 shadow-lift sm:px-8 sm:py-7">
-        <span className="label-mono rounded-full border border-stamp px-2.5 py-1 text-stamp">
-          Step 2 of 4 · Pay by QR
-        </span>
-        <h1 className="mt-3 font-heading text-4xl leading-[1.02] break-words sm:text-5xl">
+      <div className="mt-5  ">
+       
+        <h1 className="mt-3 font-heading text-4xl leading-[1.02] wrap-break-word sm:text-5xl">
           {ev.name}
         </h1>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -215,7 +214,7 @@ function BookingInner() {
       {expired && (
         <p
           role="alert"
-          className="mt-6 rounded-lg border-l-4 border-alarm bg-stamptint/60 px-4 py-3 text-sm text-alarm"
+          className="mt-6  bg-stamptint/60 px-4 py-3 text-sm text-alarm"
         >
           This hold has expired — those seats are free again.{" "}
           <Link
@@ -253,7 +252,7 @@ function BookingInner() {
                 alt={`UPI QR code for ${rupees(booking.amount)}`}
                 width={224}
                 height={224}
-                className="size-56 rounded-2xl bg-white p-1"
+                className="size-56 md:size-60 xl:size-64 rounded-2xl bg-white p-1"
               />
             ) : (
               <div
@@ -355,7 +354,7 @@ function BookingInner() {
                   onClick={() => fileRef.current?.click()}
                   disabled={busy}
                   aria-busy={busy}
-                  className="label-mono rounded-full border border-ink px-5 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint disabled:opacity-60"
+                  className="label-mono cursor-pointer rounded-full border border-ink px-5 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint disabled:opacity-60"
                 >
                   Choose image
                 </button>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Anton, DM_Sans } from "next/font/google";
-import { Footer } from "@/components/footer";
 import { LenisProvider } from "@/components/lenis-provider";
 import "./globals.css";
 
@@ -34,8 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <link href="/logo.jpeg" rel="icon" />
       <body className="flex min-h-full flex-col">
         <LenisProvider />
-        <main className="flex flex-1 flex-col">{children}</main>
-        <Footer />
+        {children}
       </body>
     </html>
   );
