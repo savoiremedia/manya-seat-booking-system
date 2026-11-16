@@ -10,7 +10,7 @@ export default function AdminSeatsPage() {
       <Suspense
         fallback={
           <div
-            className="mt-6 h-64 w-full animate-pulse rounded-3xl bg-tint"
+            className="mt-6 h-64 w-full animate-pulse rounded-lg bg-muted "
             role="status"
             aria-label="Loading seat chart"
           />

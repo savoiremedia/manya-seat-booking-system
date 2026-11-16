@@ -392,7 +392,6 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
 
         {/* ——— event header card ——— */}
         <div className="mt-5 rounded-3xl   px-5 py-6 shadow-lift sm:mt-6 sm:px-8 sm:py-7">
-
           <h1 className="mt-3 font-heading text-4xl leading-[1.02] break-words sm:text-5xl">
             {ev.name}
           </h1>
@@ -420,7 +419,6 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   {priceRange.max.toLocaleString("en-IN")} per seat
                 </p>
               </div>
-           
             </div>
 
             <div className="px-4 py-6 sm:px-6">
@@ -468,13 +466,14 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
             )}
           </div>
 
-          
-
           {/* desktop booking-summary aside */}
           <aside className="hidden lg:sticky lg:top-6 lg:block lg:self-start">
             <div className="overflow-hidden rounded-3xl border border-ink bg-surface shadow-lift">
-              <p className="label-mono bg-ink px-5 py-3 text-paper">
-                Booking summary
+              <p className="label-mono flex items-center justify-between gap-3 bg-ink px-5 py-3 text-paper">
+                <span>Booking summary</span>
+                <span className="tabular text-paper/75">
+                  {picked.length}/5 seats
+                </span>
               </p>
 
               <div className="border-b border-rule px-5 py-4">
@@ -502,21 +501,24 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 </div>
                 {picked.length === 0 ? (
                   <p className="mt-2 text-sm text-ink2">
-                    No seats picked yet — select white seats on the map. Up to
+                    No seats picked yet — select red seats on the map. Up to
                     five per booking.
                   </p>
                 ) : (
-                  <ul className="mt-2.5 flex flex-wrap gap-2">
+                  <ul className="mt-2.5 grid  gap-2">
                     {picked.map((s) => (
                       <li key={s.id}>
                         <button
                           type="button"
                           onClick={() => removePick(s.id)}
                           aria-label={`Remove seat ${s.label}`}
-                          className="label-mono flex items-center gap-1.5 rounded-full border border-rise bg-rise px-3 py-1.5 text-ink transition-colors duration-fast hover:border-stamp"
+                          className="label-mono flex w-full  justify-between items-center gap-1.5 border-b border-rise py-2  text-ink transition-colors duration-fast hover:border-stamp"
                         >
-                          {s.label}
-                          <X size={12} strokeWidth={2.5} aria-hidden />
+                          <span>{s.label}</span>
+                          <span className="inline-flex items-center gap-2 tabular">
+                            {rupees(s.price)}
+                            <X size={12} strokeWidth={2.5} aria-hidden />
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -644,7 +646,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     <span className="text-ink2">Tickets ({picked.length})</span>
                     <span className="tabular">{rupees(total)}</span>
                   </div>
-                 
+
                   <div className="mt-2.5 flex items-baseline justify-between border-t border-dashed border-rule2 pt-2.5">
                     <span className="label-mono text-ink3">Total payable</span>
                     <span className="tabular text-xl font-semibold">

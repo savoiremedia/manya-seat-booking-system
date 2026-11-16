@@ -78,3 +78,20 @@ export async function PATCH(req: Request, { params }: Params) {
 
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });
 }
+
+/** Delete a booking and free its seats (app path — the DB trigger covers
+    direct table-editor deletes too). */
+export async function DELETE(req: Request, { params }: Params) {
+  const denied = await guard();
+  if (denied) return denied;
+
+  const { id } = await params;
+  const { error } = await db().rpc("delete_booking", { p_reference: id });
+  if (error) {
+    const msg = error.message ?? "";
+    const status = msg.includes("booking_not_found") ? 404 : 500;
+    return NextResponse.json({ error: msg || "delete_failed" }, { status });
+  }
+  await ping(id);
+  return NextResponse.json({ ok: true });
+}

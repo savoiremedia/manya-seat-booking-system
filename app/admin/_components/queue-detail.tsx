@@ -14,6 +14,7 @@ export function Detail({
 }) {
   const [note, setNote] = useState("");
   const [confirmReject, setConfirmReject] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +43,34 @@ export function Detail({
       onDecided();
     } catch {
       setError("Network error — the decision wasn't saved. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeBooking() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/bookings/${booking.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        setError(
+          (data.error ?? "").includes("booking_not_found")
+            ? "This booking is already gone — the queue will refresh."
+            : "Couldn't delete that booking — try again.",
+        );
+        return;
+      }
+      setConfirmDelete(false);
+      onDecided();
+    } catch {
+      setError("Network error — the booking wasn't deleted. Try again.");
     } finally {
       setBusy(false);
     }
@@ -152,9 +181,49 @@ export function Detail({
             </button>
           )}
         </div>
+
+        <div className="mt-3 flex flex-wrap gap-3">
+          {confirmDelete ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-alarm bg-stamptint/50 px-4 py-2">
+              <span className="text-sm text-alarm">
+                ⚠ Delete this booking? The seats go back on sale immediately
+                and the receipt stops working. This can't be undone.
+              </span>
+              {booking.status === "approved" && (
+                <span className="text-sm text-alarm">
+                  This was a paid booking — the customer's seat will be
+                  released.
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => void removeBooking()}
+                disabled={busy}
+                className="label-mono rounded-full bg-alarm px-4 py-2 text-paper transition-colors duration-fast hover:bg-ink disabled:opacity-60"
+              >
+                Yes, delete booking
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="label-mono text-ink3 underline underline-offset-4 hover:text-ink"
+              >
+                Keep reviewing
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="label-mono rounded-full border border-ink px-5 py-3 text-ink transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
+              Delete booking
+            </button>
+          )}
+        </div>
         <p className="mt-3 text-xs text-ink3">
-          Confirming marks the seat green and emails the receipt. Rejecting
-          returns the seat to white and tells the customer why.
+          Confirming marks the seat booked and emails the receipt. Rejecting
+          returns the seat to red and tells the customer why.
         </p>
       </div>
     </div>

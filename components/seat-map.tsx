@@ -1,15 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Lock } from "lucide-react";
+import { SeatGlyphPaths, SeatPrice, rupee } from "./seat-glyph";
 import type { Seat, SeatState } from "@/lib/types";
 
+/* Public booking map — the theatre-seat glyph in the admin state palette:
+   free = red #E5092D, waiting = #d1d5db, booked = #374151. Selection keeps
+   the blush + burnt-orange ring and scales the seat up. Price sits in the
+   backrest window (transparent → the tint shows through, text stays ink). */
+
 const FILL: Record<SeatState, string> = {
-  available:
-    "bg-surface text-ink2 border-rule2 hover:border-ink hover:text-ink hover:-translate-y-px",
-  pending: "bg-wait text-paper border-wait cursor-not-allowed",
-  booked: "bg-book text-paper border-book cursor-not-allowed",
+  available: "fill-[#E5092D]",
+  pending: "fill-[#d1d5db]",
+  booked: "fill-[#374151]",
 };
+const SELECTED = "fill-[#800000] ";
 
 const STATE_LABEL: Record<SeatState, string> = {
   available: "available",
@@ -28,35 +33,33 @@ export function Legend({
     state: SeatState | "selected";
     label: string;
     swatch: string;
+    stroke?: number;
   }[] = [
     {
       state: "available",
       label: "Unbooked",
-      swatch: "bg-surface border-rule2",
+      swatch: "fill-[#E5092D]",
+      stroke: 10,
     },
     ...(withSelected
       ? [
           {
             state: "selected" as const,
             label: "Selected",
-            swatch: "bg-rise border-rise",
+            swatch: SELECTED,
           },
         ]
       : []),
-    { state: "pending", label: "Waiting", swatch: "bg-wait border-wait" },
-    { state: "booked", label: "Booked", swatch: "bg-book border-book" },
+    { state: "pending", label: "Waiting", swatch: "fill-[#d1d5db]" },
+    { state: "booked", label: "Booked", swatch: "fill-[#374151]" },
   ];
   return (
     <ul className="flex flex-wrap items-center gap-2">
       {items.map((it) => (
-        <li
-          key={it.state}
-          className="flex items-center gap-2 px-3 py-1.5"
-        >
-          <span
-            aria-hidden
-            className={`inline-block size-4 rounded-xl  ${it.swatch}`}
-          />
+        <li key={it.state} className="flex items-center gap-2 px-3 py-1.5">
+          <svg viewBox="0 0 512 512" aria-hidden className="size-5 shrink-0">
+            <SeatGlyphPaths className={it.swatch} strokeWidth={it.stroke} />
+          </svg>
           <span className="text-sm text-ink2">
             {it.label} (
             {it.state === "selected"
@@ -92,14 +95,14 @@ export function SeatMap({
 
   return (
     <div className="w-full overflow-x-auto pb-2">
-      <div className="min-w-[500px]">
+      <div className="min-w-[560px]">
         {/* stage — soft arc, the one curve on the page */}
         <div className="mb-7 flex flex-col items-center gap-1.5">
           <div className="h-7 w-full max-w-md rounded-t-full border-t-2 border-ink" />
           <span className="label-mono text-ink3">Stage</span>
         </div>
 
-        <div className="flex flex-col items-center gap-2.5">
+        <div className="flex flex-col items-center gap-3">
           {rows.map((row) => (
             <div key={row} className="flex items-center gap-3">
               <span className="label-mono w-4 shrink-0 text-ink3">{row}</span>
@@ -107,18 +110,18 @@ export function SeatMap({
                 {Array.from({ length: cols }, (_, i) => {
                   const label = `${row}${i + 1}`;
                   const seat = byLabel.get(label);
-                  if (!seat) return <span key={label} className="size-10" />;
+                  if (!seat)
+                    return <span key={label} className="size-16 xl:size-18" />;
                   const state = states[seat.id] ?? "available";
                   const selected = (selectedIds ?? []).includes(seat.id);
+                  const available = state === "available" || selected;
                   return (
                     <button
                       key={label}
                       type="button"
                       // aria-disabled, not [disabled]: a disabled button
                       // swallows mouse/focus events and kills the price readout
-                      aria-disabled={
-                        readOnly || (!selected && state !== "available")
-                      }
+                      aria-disabled={readOnly || (!selected && !available)}
                       aria-pressed={selected}
                       aria-label={`Seat ${label}, ${rupee(seat.price)}, ${
                         selected ? "selected" : STATE_LABEL[state]
@@ -134,32 +137,30 @@ export function SeatMap({
                       onFocus={() => setHover(seat)}
                       onBlur={() => setHover(null)}
                       className={[
-                        "tabular flex size-12 md:size-13 xl:size-14 2xl:size-15 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border leading-none transition-all duration-fast ease-ledger outline-none",
+                        "flex size-16  shrink-0 outline-none transition-transform duration-fast ease-ledger xl:size-18",
                         "focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint",
-                        selected
-                          ? "bg-rise text-ink border-stamp"
-                          : FILL[state],
-                        readOnly ? "cursor-default hover:translate-y-0" : "",
+                        // selected seats grow so the pick is obvious on the map
+                        selected ? "z-10 scale-110" : "",
+                        !readOnly && !selected && available
+                          ? "hover:-translate-y-px"
+                          : "",
+                        readOnly
+                          ? "cursor-default"
+                          : !available
+                            ? "cursor-not-allowed"
+                            : "cursor-pointer",
                       ].join(" ")}
                     >
-                      {state === "available" && !selected && (
-                        <span className="text-[0.8rem] font-medium">
-                          {seat.col}
-                        </span>
-                      )}
-                      {state === "booked" && !selected ? (
-                        /* booked — a lock says "taken" faster than a price */
-                        <Lock
-                          size={20}
-                          strokeWidth={2}
-                          aria-hidden
-                          className="text-paper"
+                      <svg
+                        viewBox="0 0 512 512"
+                        aria-hidden
+                        className="h-full w-full"
+                      >
+                        <SeatGlyphPaths
+                          className={selected ? SELECTED : FILL[state]}
                         />
-                      ) : (
-                        <span className="text-[0.58rem] md:text-[0.75rem]">
-                          {shortPrice(seat.price)}
-                        </span>
-                      )}
+                        <SeatPrice price={seat.price} />
+                      </svg>
                     </button>
                   );
                 })}
@@ -181,15 +182,4 @@ export function SeatMap({
       </div>
     </div>
   );
-}
-
-function rupee(n: number) {
-  return "₹" + n.toLocaleString("en-IN");
-}
-
-/** Compact seat price: ₹870 · ₹1k · ₹1.4k */
-function shortPrice(n: number) {
-  if (n < 1000) return `₹${n}`;
-  const k = n / 1000;
-  return `₹${k % 1 === 0 ? k : k.toFixed(1)}k`;
 }

@@ -17,7 +17,6 @@ export function BookingStats({ rows }: { rows: BookingRow[] | null }) {
         icon={CheckCircle2}
         label="Confirmed"
         value={rows === null ? "—" : String(rows.filter((b) => b.status === "approved").length)}
-        tone="text-book"
       />
       <StatCard
         icon={Clock}

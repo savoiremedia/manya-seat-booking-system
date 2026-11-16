@@ -30,7 +30,7 @@ const COPY: Record<
   },
   approved: {
     title: "Payment confirmed — you're in",
-    body: "The seats are locked in and green on the map. Your receipt is ready to view or print.",
+    body: "The seats are locked in and marked booked on the map. Your receipt is ready to view or print.",
     tone: "text-book",
   },
   rejected: {

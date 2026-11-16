@@ -6,10 +6,11 @@ import { browser } from "@/lib/supabase/client";
 import { toEventDoc, toSeat, type EventRow, type SeatRow } from "@/lib/db";
 import { useSeatRows } from "@/lib/realtime";
 import type { Seat, SeatState } from "@/lib/types";
-import { EventPicker } from "../_components/event-picker";
+import { SaleToolbar } from "../_components/sale-toolbar";
 import { SeatPicker } from "../_components/seat-picker";
 import { BookingForm, type BookForm, type BookErrors } from "../_components/booking-form";
 import { BookedPanel, type Booked } from "../_components/booked-panel";
+import { Detail } from "../_components/queue-detail";
 
 export default function AdminBookPage() {
   const [events, setEvents] = useState<EventRow[] | null>(null);
@@ -88,7 +89,7 @@ export default function AdminBookPage() {
   }
 
   function pick(seat: Seat, state: SeatState) {
-    if (state !== "available") return; // only white seats can be booked
+    if (state !== "available") return; // only red seats can be booked
     const already = selected.some((s) => s.id === seat.id);
     if (!already && selected.length >= 5) {
       setNotice("You can book up to 5 seats in one go.");
@@ -148,7 +149,7 @@ export default function AdminBookPage() {
             ? `${[...contested].join(", ")} ${
                 contested.size === 1 ? "was" : "were"
               } just taken — that ${contested.size === 1 ? "seat" : "those seats"} came off your pick. Book the rest?`
-            : "Those seats were just taken — pick different white seats.",
+            : "Those seats were just taken — pick different red seats.",
         );
         setSelected((cur) => cur.filter((s) => !contested.has(s.id)));
         return;
@@ -191,17 +192,17 @@ export default function AdminBookPage() {
 
       {events !== null && !loadFailed && (
         <>
-          {/* 1 · Pick the event */}
-          <EventPicker
+          {/* event dropdown + live seat status, one line */}
+          <SaleToolbar
             events={events}
             eventSlug={eventSlug}
             onPick={setEventSlug}
+            counts={counts}
+            selectedCount={selected.length}
           />
 
-          {/* 2 · Pick the seat */}
           {ev && (
             <SeatPicker
-              counts={counts}
               loading={seatsLoading}
               doc={view}
               seats={mappedSeats}
@@ -235,6 +236,7 @@ export default function AdminBookPage() {
 
           {/* Success panel */}
           {done && <BookedPanel done={done} onReset={() => setDone(null)} />}
+
         </>
       )}
     </AdminChrome>

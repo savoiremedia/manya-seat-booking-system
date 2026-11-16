@@ -33,13 +33,25 @@ export function BookingForm({
       className="mt-10 rounded-3xl border border-rule2 bg-surface p-5 shadow-lift sm:p-6"
     >
       <p className="label-mono text-ink3">3 · Details for {ev.name}</p>
-      <p className="mt-2 text-lg font-medium">
-        Seat{selected.length === 1 ? "" : "s"}{" "}
-        {selected.map((s) => s.label).join(", ")} ·{" "}
-        <span className="tabular">
+      <ul className="mt-2.5 grid gap-2">
+        {selected.map((s) => (
+          <li
+            key={s.id}
+            className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm"
+          >
+            <span className="label-mono text-ink">{s.label}</span>
+            <span className="tabular text-ink2">{rupees(s.price)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-baseline justify-between">
+        <span className="label-mono tabular text-ink3">
+          {selected.length}/5 seats
+        </span>
+        <span className="tabular text-lg font-semibold">
           {rupees(selected.reduce((sum, s) => sum + s.price, 0))}
         </span>
-      </p>
+      </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-3">
         <div>
@@ -124,7 +136,7 @@ export function BookingForm({
         type="submit"
         disabled={busy}
         aria-busy={busy}
-        className="label-mono mt-5 w-full rounded-full bg-ink px-6 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:opacity-60"
+        className="label-mono cursor-pointer mt-5 w-full rounded-full bg-ink px-6 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:opacity-60"
       >
         {busy
           ? "Booking…"

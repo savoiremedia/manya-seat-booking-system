@@ -2,15 +2,25 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
+import { Input } from "@/components/ui/input";
 import { browser } from "@/lib/supabase/client";
 import { seatsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 import { BookingStats } from "../_components/booking-stats";
-import { BookingFilters } from "../_components/booking-filters";
-import { BookingsTable } from "../_components/bookings-table";
+import { createColumns } from "./columns";
+import { DataTable } from "./data-table";
 
 const SELECT =
   "*, event:event_id(slug, name, date), booking_seats(seat:seat_id(code, label, row))";
+
+const FILTERS: { key: "all" | BookingStatus; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "approved", label: "Confirmed" },
+  { key: "pending_review", label: "Under review" },
+  { key: "held", label: "Held" },
+  { key: "rejected", label: "Not matched" },
+  { key: "expired", label: "Expired" },
+];
 
 export default function AdminUsersPage() {
   const [rows, setRows] = useState<BookingRow[] | null>(null);
@@ -48,6 +58,7 @@ export default function AdminUsersPage() {
     return () => clearTimeout(t);
   }, [copied]);
 
+  // search + status are pre-filtered here; sorting + pagination live in the table
   const q = query.trim().toLowerCase();
   const visible = useMemo(
     () =>
@@ -80,6 +91,11 @@ export default function AdminUsersPage() {
     }
   }
 
+  const columns = createColumns({
+    copied,
+    onCopy: (ref) => void copyLink(ref),
+  });
+
   return (
     <AdminChrome
       title="All bookings"
@@ -87,16 +103,49 @@ export default function AdminUsersPage() {
     >
       <BookingStats rows={rows} />
 
-      <BookingFilters
-        query={query}
-        filter={filter}
-        onQuery={setQuery}
-        onFilter={setFilter}
-      />
+      <div className="mt-6 flex flex-col gap-3">
+        <div>
+          <label htmlFor="bq" className="sr-only">
+            Search by name, phone, email, reference, event or seat
+          </label>
+          <Input
+            id="bq"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name, phone, email, reference, event or seat"
+            className="h-10 bg-card"
+          />
+        </div>
+        <div
+          role="group"
+          aria-label="Filter by status"
+          className="flex flex-wrap gap-2"
+        >
+          {FILTERS.map(({ key, label }) => {
+            const active = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(key)}
+                className={`label-mono rounded-full border px-3.5 py-1.5 transition-colors duration-fast focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                  active
+                    ? "border-primary bg-primary font-medium text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground hover:border-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {failed && (
-        <div className="mt-6 rounded-3xl border border-alarm px-6 py-10 text-center">
-          <p role="alert" className="text-alarm">
+        <div className="mt-6 rounded-lg border border-destructive px-6 py-10 text-center">
+          <p role="alert" className="text-destructive">
             Couldn&apos;t load the bookings — check your connection.
           </p>
         </div>
@@ -104,24 +153,51 @@ export default function AdminUsersPage() {
 
       {!failed && rows === null && (
         <div
-          className="mt-6 h-64 w-full animate-pulse rounded-3xl bg-tint"
+          className="mt-6 h-64 w-full animate-pulse rounded-lg bg-muted"
           role="status"
           aria-label="Loading bookings"
         />
       )}
 
       {!failed && rows !== null && (
-        <BookingsTable
-          rows={visible}
-          total={rows.length}
-          filtered={q !== "" || filter !== "all"}
-          copied={copied}
-          onCopy={(ref) => void copyLink(ref)}
-          onClear={() => {
-            setQuery("");
-            setFilter("all");
-          }}
-        />
+        <>
+          <p className="label-mono mt-6 text-muted-foreground" aria-live="polite">
+            {visible.length} of {rows.length} booking{rows.length === 1 ? "" : "s"}
+          </p>
+
+          {visible.length === 0 ? (
+            <div className="mt-4 rounded-lg border border-dashed border-border px-6 py-16 text-center text-muted-foreground">
+              {q !== "" || filter !== "all" ? (
+                <>
+                  <p className="font-medium text-foreground">Nothing matches.</p>
+                  <p className="mt-2 text-sm">
+                    Try a different name or number, or clear the filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      setFilter("all");
+                    }}
+                    className="label-mono mt-5 rounded-full border border-border px-4 py-2 text-muted-foreground transition-colors duration-fast hover:border-foreground hover:text-foreground"
+                  >
+                    Clear search &amp; filter
+                  </button>
+                </>
+              ) : (
+                <p>No bookings yet — the first one will show up here.</p>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4">
+              <DataTable
+                columns={columns}
+                data={visible}
+                defaultSorting={[{ id: "created_at", desc: true }]}
+              />
+            </div>
+          )}
+        </>
       )}
     </AdminChrome>
   );
