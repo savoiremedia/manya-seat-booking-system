@@ -641,6 +641,39 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
               </div>
 
               <form onSubmit={submit} noValidate className="px-5 py-4">
+                {picked.length > 0 && (
+                  <div className="mb-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="label-mono text-ink3">Selected seats</p>
+                      <button
+                        type="button"
+                        onClick={() => setPicked([])}
+                        className="label-mono text-stamp underline underline-offset-2 transition-colors duration-fast hover:text-ink"
+                      >
+                        Clear all
+                      </button>
+                    </div>
+                    <ul className="mt-1">
+                      {picked.map((s) => (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => removePick(s.id)}
+                            aria-label={`Remove seat ${s.label}`}
+                            className="label-mono flex w-full items-center justify-between gap-1.5 border-b border-rise py-1.5 text-ink transition-colors duration-fast hover:border-stamp"
+                          >
+                            <span>{s.label}</span>
+                            <span className="inline-flex items-center gap-2 tabular">
+                              {rupees(s.price)}
+                              <X size={12} strokeWidth={2.5} aria-hidden />
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <div className="rounded-2xl border border-rule bg-surface px-4 py-3">
                   <div className="flex items-baseline justify-between text-sm">
                     <span className="text-ink2">Tickets ({picked.length})</span>
