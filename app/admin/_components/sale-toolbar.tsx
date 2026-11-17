@@ -34,6 +34,7 @@ export function SaleToolbar({
         <span className="relative inline-flex items-center">
           <select
             id="event-select"
+            aria-label="Event"
             value={eventSlug}
             onChange={(e) => onPick(e.target.value)}
             className="h-10 max-w-full cursor-pointer appearance-none rounded-lg border border-border bg-card py-2 pl-3 pr-9 text-sm font-medium text-foreground transition-colors duration-fast hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-paper"

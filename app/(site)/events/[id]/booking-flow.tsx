@@ -591,7 +591,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
       {/* ——— confirm-details popup ——— */}
       <AnimatePresence>
         {popupOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center">
+          <div className="fixed inset-0  z-50 flex items-end sm:items-center sm:justify-center">
             <motion.button
               type="button"
               aria-label="Close"
@@ -608,7 +608,8 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
               role="dialog"
               aria-modal="true"
               aria-labelledby="confirm-title"
-              className="relative z-10 max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-ink bg-paper shadow-lift"
+              data-lenis-prevent
+              className="relative z-10 max-h-[92dvh] max-h-[92vh] w-full max-w-md overflow-y-scroll rounded-3xl border border-ink bg-paper shadow-lift"
               initial={reduceMotion ? false : { y: 56, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={reduceMotion ? { opacity: 0 } : { y: 40, opacity: 0 }}
