@@ -178,31 +178,6 @@ export function LeadGate() {
               )}
             </div>
 
-            <div>
-              <label
-                htmlFor="instagram"
-                className="block text-xs font-semibold uppercase tracking-wider text-white/80"
-              >
-                Instagram{" "}
-                <span className="font-normal normal-case tracking-normal text-white/50">
-                  (optional)
-                </span>
-              </label>
-              <input
-                id="instagram"
-                name="instagram"
-                type="text"
-                inputMode="url"
-                autoComplete="url"
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                placeholder="@yourhandle"
-                className="mt-1.5 w-full rounded-xl border border-white/25 bg-white/95 px-4 py-3 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 focus:ring-offset-slate-950"
-              />
-              <p className="mt-1.5 text-xs text-white/50">
-                Where should we send exhibition updates?
-              </p>
-            </div>
 
             {formError && (
               <p
