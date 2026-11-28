@@ -591,7 +591,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     Amount Payable
                   </span>
                   <span className="text-2xl font-bold text-slate-900">
-                    {rupees(total)}
+                    {rupees(holdAmount)}
                   </span>
                 </div>
                 <button
@@ -602,7 +602,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 >
                   {picked.length === 0
                     ? "Select tables to continue"
-                    : `Book Now · ${rupees(total)} →`}
+                    : `Book Now · ${rupees(holdAmount)} →`}
                 </button>
                 <p className="mt-2 text-center text-xs text-slate-500">
                   Tables held for 15 minutes once you proceed
@@ -679,7 +679,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 {pickedTables === 1 ? "table" : "tables"} selected
               </p>
               <p className="mt-0.5 truncate text-sm font-bold text-indigo-600">
-                {pickedLabels} · {rupees(total)}
+                {pickedLabels} · {rupees(holdAmount)}
               </p>
             </div>
             <button
@@ -687,7 +687,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
               onClick={() => setPopupOpen(true)}
               className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 active:translate-y-px"
             >
-              Book {rupees(total)} →
+              Book {rupees(holdAmount)} →
             </button>
           </div>
         </div>
@@ -715,7 +715,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   {popupTitle}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-300">
-                  {pickedLabels} · {rupees(total)}
+                  {pickedLabels} · {rupees(holdAmount)}
                 </p>
               </div>
               <button
@@ -890,7 +890,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 aria-busy={busy}
                 className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
               >
-                {busy ? "Processing…" : `Confirm & Pay ${rupees(total)} →`}
+                {busy ? "Processing…" : `Confirm & Pay ${rupees(holdAmount)} →`}
               </button>
               <p className="mt-2 text-center text-xs text-slate-500">
                 Tables are held for 15 minutes once you proceed.
