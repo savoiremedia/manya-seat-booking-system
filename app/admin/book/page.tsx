@@ -91,7 +91,7 @@ export default function AdminBookPage() {
   const counts: Record<StallState, number> = { available: 0, pending: 0, booked: 0 };
   for (const s of stalls) {
     const st = states[s.code] ?? "available";
-    counts[st] += s.tables ?? 1;
+    counts[st] += 1;
   }
 
   /** tables covered by the current pick (a unit may hold 1..3 tables) */

@@ -13,6 +13,7 @@ export async function POST(req: Request) {
     phone?: string;
     firmName?: string;
     product?: string;
+    paymentMode?: "advance" | "full";
   };
   try {
     body = await req.json();
@@ -43,6 +44,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_details" }, { status: 400 });
   }
 
+  // Advance payment overrides the hold amount; full payment falls back to
+  // stall-based pricing inside the hold RPC.
+  const paymentMode = body.paymentMode ?? "full";
+  const pAmount =
+    paymentMode === "advance" ? 3000 : null;
+
   const { data, error } = await db().rpc("hold_stalls", {
     p_event_slug: eventSlug,
     p_stall_codes: stallCodes,
@@ -51,6 +58,7 @@ export async function POST(req: Request) {
     p_phone: phone,
     p_firm_name: firmName,
     p_product: product,
+    p_amount: pAmount,
   });
 
   if (error) {

@@ -50,13 +50,11 @@ export function NavbarClient({ events }: { events: NavEvent[] }) {
           <Image
             src="/logo.jpeg"
             alt="Event by Manya"
-            width={36}
-            height={36}
-            className="size-9 shrink-0 rounded-full border border-slate-200 object-cover"
+            width={56}
+            height={56}
+            className="size-15 rounded-full shrink-0  border border-slate-200 object-cover"
           />
-          <span className="hidden truncate text-base font-bold tracking-tight text-slate-900 sm:block sm:text-lg">
-            Event By Manya
-          </span>
+       
         </Link>
 
         {/* right — second event + my booking */}

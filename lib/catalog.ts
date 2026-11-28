@@ -71,16 +71,14 @@ export async function getEventBundle(slug: string): Promise<EventBundle | null> 
   return bundle(ev.id, ev as EventRow, (stalls as unknown as StallRow[] | null) ?? []);
 }
 
-/** Free table count for the home page (sums tables inside each unit). */
+/** Free stall/unit count for the home page (each chip = one bookable unit). */
 export function freeStallCount(rows: StallRow[]): number {
-  return rows
-    .filter((r) => stallState(r) === "available")
-    .reduce((n, r) => n + (r.tables ?? 1), 0);
+  return rows.filter((r) => stallState(r) === "available").length;
 }
 
-/** Total table count for the home page (136 for the hall plan, 3 for grid events). */
+/** Total stall/unit count for the home page (72 for the hall plan, 3 for grid events). */
 export function totalTableCount(rows: StallRow[]): number {
-  return rows.reduce((n, r) => n + (r.tables ?? 1), 0);
+  return rows.length;
 }
 
 /** Fetch active events for navigation links */

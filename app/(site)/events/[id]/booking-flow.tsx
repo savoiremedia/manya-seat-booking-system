@@ -131,6 +131,8 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     phone: "",
     email: "",
   });
+  /** payment mode chosen in the popup — advance (₹3,000 flat) or full (stall total) */
+  const [paymentMode, setPaymentMode] = useState<"advance" | "full">("full");
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,7 +153,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
       booked: 0,
     };
     stalls.forEach(
-      (s) => (c[liveStates[s.id] ?? "available"] += s.tables),
+      (s) => (c[liveStates[s.id] ?? "available"] += 1),
     );
     return c;
   }, [stalls, liveStates]);
@@ -167,6 +169,12 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     () => picked.reduce((sum, s) => sum + s.price, 0),
     [picked],
   );
+
+  /** amount that will be held and shown on the generated QR */
+  const holdAmount = useMemo(() => {
+    if (paymentMode === "advance") return 3000;
+    return total;
+  }, [paymentMode, total]);
 
   const pickedLabels = useMemo(
     () => picked.map((s) => s.label).join(", "),
@@ -225,6 +233,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     setHold(null);
     setPicked([]);
     setForm({ name: "", firmName: "", product: "", phone: "", email: "" });
+    setPaymentMode("full");
     setErrors({});
     setNotice(null);
     fetch(`/api/bookings/${ref}`, { method: "DELETE" }).catch(() => {});
@@ -331,6 +340,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
           product: form.product.trim(),
           phone: form.phone.trim(),
           email: form.email.trim(),
+          paymentMode,
         }),
       });
       if (res.status === 409) {
@@ -422,86 +432,71 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
             </div>
           </section>
         ) : (
-          <section className="mt-6 px-4 py-6 sm:mt-8 sm:px-8">
-            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              Stall Layout &amp; Instructions – Coming Soon
-            </h2>
-            <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-              <p>
-                The full exhibition floor layout for {ev.name} is coming soon. For
-                now, stall bookings open on the exhibition grid — pick from the
-                available tables below.
-              </p>
-            </div>
-          </section>
+          <h3 className="mt-6 text-xs font-bold uppercase tracking-wider text-slate-400 sm:text-sm">
+            Layout Coming Soon
+          </h3>
         )}
 
         {/* ——— stall map + booking summary ——— */}
         <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-[1fr_22rem]">
           {/* stall map card */}
-          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-6">
-            <div className="border-b border-slate-100 pb-3 sm:pb-4">
-              <p className="text-sm font-bold text-slate-900 sm:text-base">
-                Exhibition Floor Plan
-              </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-                {isHall
-                  ? "Scroll sideways to walk the floor — tap an available (blue) table to open the booking form"
-                  : "Tap an available table (blue) to open the booking form"}
-              </p>
-            </div>
+          {isHall ? (
+            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-6">
+              <div className="border-b border-slate-100 pb-3 sm:pb-4">
+                <p className="text-sm font-bold text-slate-900 sm:text-base">
+                  Exhibition Floor Plan
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
+                  Scroll sideways to walk the floor — tap an available (blue)
+                  table to open the booking form
+                </p>
+              </div>
 
-            <div className="py-4 sm:py-6">
-              {isHall ? (
+              <div className="py-4 sm:py-6">
                 <HallMap
                   stalls={stalls}
                   states={liveStates}
                   selectedIds={picked.map((s) => s.id)}
                   onSelect={onSelect}
                 />
-              ) : (
-                <StallMap
-                  stalls={stalls}
-                  states={liveStates}
-                  selectedIds={picked.map((s) => s.id)}
-                  onSelect={onSelect}
-                />
+              </div>
+
+              {notice && !popupOpen && (
+                <p className="mx-4 mb-4 rounded-lg border-l-4 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6">
+                  {notice}
+                </p>
+              )}
+
+              {/* picked-table chip rail (mobile only) */}
+              {picked.length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 px-4 py-3 sm:px-6 lg:hidden">
+                  {picked.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() =>
+                        setPicked((cur) =>
+                          cur.filter((p) => p.id !== s.id)
+                        )
+                      }
+                      aria-label={`Remove ${s.label}`}
+                      className="flex shrink-0 items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:border-indigo-400"
+                    >
+                      {s.label}
+                      <X size={12} strokeWidth={2.5} aria-hidden />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPicked([])}
+                    className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-500 underline underline-offset-2 transition-colors hover:text-slate-900"
+                  >
+                    Clear all
+                  </button>
+                </div>
               )}
             </div>
-
-            {notice && !popupOpen && (
-              <p className="mx-4 mb-4 rounded-lg border-l-4 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6">
-                {notice}
-              </p>
-            )}
-
-            {/* picked-table chip rail (mobile only) */}
-            {picked.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 px-4 py-3 sm:px-6 lg:hidden">
-                {picked.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() =>
-                      setPicked((cur) => cur.filter((p) => p.id !== s.id))
-                    }
-                    aria-label={`Remove ${s.label}`}
-                    className="flex shrink-0 items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:border-indigo-400"
-                  >
-                    {s.label}
-                    <X size={12} strokeWidth={2.5} aria-hidden />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setPicked([])}
-                  className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-500 underline underline-offset-2 transition-colors hover:text-slate-900"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
-          </div>
+          ) : null}
 
           {/* desktop booking-summary aside */}
           <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
@@ -784,12 +779,15 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     Total Payable
                   </span>
                   <span className="text-xl font-bold text-slate-900">
-                    {rupees(total)}
+                    {rupees(holdAmount)}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  {pickedTables} table{pickedTables === 1 ? "" : "s"} · total{" "}
-                  {rupees(total)}
+                  {pickedTables} table{pickedTables === 1 ? "" : "s"} · pay now{" "}
+                  {rupees(holdAmount)}
+                  {paymentMode === "full"
+                    ? ""
+                    : " (advance — remaining balance payable before the exhibition)"}
                 </p>
 
                 {hold && (
@@ -831,6 +829,24 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     onChange={(v) => setForm((f) => ({ ...f, product: v }))}
                     onBlur={() => onBlur("product")}
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="f-paymentMode" className="block text-xs font-semibold text-slate-700">
+                    Payment Mode
+                  </label>
+                  <select
+                    id="f-paymentMode"
+                    value={paymentMode}
+                    onChange={(e) => setPaymentMode(e.target.value as "advance" | "full")}
+                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-base outline-none transition-colors focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  >
+                    <option value="full">Full Payment · ₹{total.toLocaleString("en-IN")}</option>
+                    <option value="advance">Advance Payment · ₹3,000</option>
+                  </select>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    The QR will show the selected amount — ₹
+                    {holdAmount.toLocaleString("en-IN")}.
+                  </p>
                 </div>
                 <Field
                   id="f-phone"
