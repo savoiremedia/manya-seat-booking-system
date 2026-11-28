@@ -4,6 +4,7 @@ import { Menu, type LucideIcon } from "lucide-react";
 import { browser } from "@/lib/supabase/client";
 import { AdminSidebar } from "./admin-sidebar";
 import { SignIn } from "./admin-signin";
+import { AdminQrButton } from "./admin-qr-dialog";
 
 export function useAdmin() {
   const [ok, setOk] = useState<boolean | null>(null);
@@ -112,6 +113,8 @@ export function AdminChrome({
                 {status}
               </span>
             )}
+
+            <AdminQrButton />
 
             {actions}
 

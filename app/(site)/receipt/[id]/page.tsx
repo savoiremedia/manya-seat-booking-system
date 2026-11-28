@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { rupees, shortTime } from "@/lib/format";
-import type { Booking, EventDoc, Seat } from "@/lib/types";
+import type { Booking, EventDoc, Stall } from "@/lib/types";
+import { OrganizerContact } from "@/components/organizer-contact";
 import { ChevronLeft } from "lucide-react";
 
 interface Payload {
   booking: Booking;
   event: EventDoc;
-  seats: Seat[];
+  stalls: Stall[];
 }
 
 function ReceiptInner() {
@@ -35,9 +36,10 @@ function ReceiptInner() {
 
   const booking = payload?.booking;
   const ev = payload?.event;
-  const seats = payload?.seats;
-  const seatLabel = (seats ?? []).map((s) => s.label).join(", ");
-  const seatRow = [...new Set((seats ?? []).map((s) => s.row))].join(", ");
+  const stalls = payload?.stalls;
+  const stallLabel = (stalls ?? []).map((s) => s.label).join(", ");
+  const stallRow = [...new Set((stalls ?? []).map((s) => s.id))].join(", ");
+  const tableCount = (stalls ?? []).reduce((n, s) => n + s.tables, 0);
 
   if (!payload && !missing) {
     return (
@@ -56,7 +58,7 @@ function ReceiptInner() {
     missing ||
     !booking ||
     !ev ||
-    !seats ||
+    !stalls ||
     booking.status !== "approved"
   ) {
     return (
@@ -81,10 +83,12 @@ function ReceiptInner() {
     ["Date", `${ev.date} · ${ev.time}`],
     ["Venue", `${ev.venue}, ${ev.city}`],
     [
-      seats.length === 1 ? "Seat" : "Seats",
-      seats.length === 1 ? `Row ${seatRow} · Seat ${seatLabel}` : seatLabel,
+      tableCount === 1 ? "Table" : "Tables",
+      stallLabel,
     ],
-    ["Attendee", booking.name],
+    ["Exhibitor", booking.name],
+    ["Firm", booking.firmName ?? "—"],
+    ["Product", booking.product ?? "—"],
     ["Contact", booking.email ? `${booking.phone} · ${booking.email}` : booking.phone],
     ["Paid", rupees(booking.amount)],
     ["Verified", booking.decidedAt ? shortTime(booking.decidedAt) : "—"],
@@ -116,31 +120,31 @@ function ReceiptInner() {
 
         <div className="px-6 pt-7 pb-6 ">
           <p className="label-mono text-ink3">
-            Admit {seats.length}
+            Admit {tableCount}
           </p>
           <h1 className="mt-2 text-3xl font-medium sm:text-4xl">{ev.name}</h1>
 
           <div className="mt-7 grid grid-cols-2 gap-6 border-y border-rule py-6 sm:grid-cols-3">
             <div>
               <p className="label-mono text-ink3">
-                {seats.length === 1 ? "Seat" : "Seats"}
+                {tableCount === 1 ? "Table" : "Tables"}
               </p>
               <p
                 className={`font-heading leading-tight ${
-                  seatLabel.length > 14
+                  stallLabel.length > 14
                     ? "text-2xl"
-                    : seatLabel.length > 6
+                    : stallLabel.length > 6
                       ? "text-3xl"
                       : "text-4xl"
                 }`}
               >
-                {seatLabel}
+                {stallLabel}
               </p>
             </div>
             <div>
-              <p className="label-mono text-ink3">Row</p>
+              <p className="label-mono text-ink3">Stall</p>
               <p className="font-heading text-4xl leading-none">
-                {seatRow}
+                {stallRow}
               </p>
             </div>
             <div className="col-span-2 sm:col-span-1">
@@ -176,6 +180,8 @@ function ReceiptInner() {
           <p className="label-mono tabular text-ink3">{booking.id.toUpperCase()}</p>
         </div>
       </article>
+
+      <OrganizerContact />
 
       <p className="no-print mt-6 text-sm text-ink3">
         Show this at the gate with a photo ID.

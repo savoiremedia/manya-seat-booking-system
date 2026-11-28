@@ -29,7 +29,7 @@ export function QueueList({
               <div className="flex items-baseline justify-between gap-3">
                 <span className="font-medium">{b.name}</span>
                 <span className="label-mono tabular text-ink3">
-                  {b.seatLabel}
+                  {b.stallLabel}
                 </span>
               </div>
               <p className="label-mono mt-1.5 truncate text-ink3">

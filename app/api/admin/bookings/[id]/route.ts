@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, isAdmin } from "@/lib/supabase/server";
-import { broadcastAdminQueue, broadcastSeatChange } from "@/lib/supabase/broadcast";
+import { broadcastAdminQueue, broadcastStallChange } from "@/lib/supabase/broadcast";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -11,14 +11,14 @@ async function guard(): Promise<NextResponse | null> {
   return null;
 }
 
-/** Notify seat-map + admin-queue subscribers that this booking moved. */
+/** Notify stall-map + admin-queue subscribers that this booking moved. */
 async function ping(reference: string): Promise<void> {
   const { data } = await db()
     .from("bookings")
     .select("event_id")
     .eq("reference", reference)
     .maybeSingle();
-  if (data?.event_id) await broadcastSeatChange(data.event_id as string);
+  if (data?.event_id) await broadcastStallChange(data.event_id as string);
   await broadcastAdminQueue();
 }
 
@@ -79,7 +79,7 @@ export async function PATCH(req: Request, { params }: Params) {
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });
 }
 
-/** Delete a booking and free its seats (app path — the DB trigger covers
+/** Delete a booking and free its tables (app path — the DB trigger covers
     direct table-editor deletes too). */
 export async function DELETE(req: Request, { params }: Params) {
   const denied = await guard();

@@ -5,13 +5,13 @@ import QRCode from "qrcode";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { mmss, rupees } from "@/lib/format";
-import type { Booking, EventDoc, Seat } from "@/lib/types";
+import type { Booking, EventDoc, Stall } from "@/lib/types";
 import { ChevronLeft } from "lucide-react";
 
 interface Payload {
   booking: Booking;
   event: EventDoc;
-  seats: Seat[];
+  stalls: Stall[];
 }
 
 /** Downscale + compress on-device so we never upload a 5 MB phone photo. */
@@ -36,6 +36,7 @@ function BookingInner() {
   const [missing, setMissing] = useState(false);
 
   const [qr, setQr] = useState<string | null>(null);
+  const [qrBroken, setQrBroken] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,8 +61,11 @@ function BookingInner() {
 
   const booking = payload?.booking;
   const ev = payload?.event;
-  const seats = payload?.seats;
-  const seatLabel = (seats ?? []).map((s) => s.label).join(", ");
+  const stalls = payload?.stalls;
+  const stallLabel = (stalls ?? []).map((s) => s.label).join(", ");
+  const tableCount = (stalls ?? []).reduce((n, s) => n + s.tables, 0);
+  /** admin-uploaded QR for this event — falls back to the generated UPI QR */
+  const customQr = ev?.qrImage ?? null;
 
   const upiUri =
     ev && booking
@@ -99,7 +103,7 @@ function BookingInner() {
         <p className="label-mono text-alarm">Booking not found</p>
         <h1 className="mt-4 text-3xl">This hold has expired or never existed.</h1>
         <p className="mt-4 text-ink2">
-          Holds last 15 minutes. Pick the seat again from the event page.
+          Holds last 15 minutes. Pick the table again from the event page.
         </p>
         <Link
           href="/"
@@ -111,7 +115,7 @@ function BookingInner() {
     );
   }
 
-  if (!booking || !ev || !seats) {
+  if (!booking || !ev || !stalls) {
     return (
       <div className="mx-auto w-full max-w-5xl px-5 pt-10 pb-20 sm:px-8">
         <div
@@ -183,26 +187,25 @@ function BookingInner() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 pt-10 pb-20 sm:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-20 sm:px-8 sm:pt-10">
       <Link
         href={`/events/${ev.id}`}
-        className="label-mono inline-flex items-center gap-1.5 rounded-full border  bg-surface/70 px-3.5 py-1.5 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:text-slate-900"
       >
-        <ChevronLeft /> Back to the seat map
+        <ChevronLeft className="size-4" /> Back to the floor plan
       </Link>
 
       {/* ——— event header card ——— */}
-      <div className="mt-5  ">
-       
-        <h1 className="mt-3 font-heading text-4xl leading-[1.02] wrap-break-word sm:text-5xl">
+      <div className="mt-4 sm:mt-5 rounded-2xl border border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5 shadow-xs">
+        <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900">
           {ev.name}
         </h1>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {[ev.date, ev.time, `Seat${seats.length === 1 ? "" : "s"} ${seatLabel}`].map(
+        <div className="mt-2.5 flex flex-wrap gap-1.5 sm:gap-2">
+          {[ev.date, ev.time, `Table${tableCount === 1 ? "" : "s"}: ${stallLabel}`].map(
             (t) => (
               <span
                 key={t}
-                className="label-mono rounded-full border border-rule px-3 py-1.5 text-ink2"
+                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600"
               >
                 {t}
               </span>
@@ -214,20 +217,20 @@ function BookingInner() {
       {expired && (
         <p
           role="alert"
-          className="mt-6  bg-stamptint/60 px-4 py-3 text-sm text-alarm"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs sm:text-sm text-red-700"
         >
-          This hold has expired — those seats are free again.{" "}
+          This hold has expired — those tables are free again.{" "}
           <Link
             href={`/events/${ev.id}`}
-            className="underline underline-offset-4"
+            className="font-semibold underline underline-offset-4"
           >
-            Pick it again from the seat map
+            Select it again from the floor plan
           </Link>
           .
         </p>
       )}
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
+      <div className="mt-5 sm:mt-6 grid gap-6 md:grid-cols-2">
         {/* ── Pay ────────────────────────────────────────── */}
         <section className="rounded-3xl border border-rule2 bg-surface p-5 shadow-lift sm:p-6">
           <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
@@ -245,7 +248,17 @@ function BookingInner() {
           </div>
 
           <div className="mt-5 flex flex-col items-center rounded-2xl bg-tint px-4 py-6">
-            {qr ? (
+            {customQr && !qrBroken ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={customQr}
+                alt={`Payment QR for ${ev.name}`}
+                width={224}
+                height={224}
+                onError={() => setQrBroken(true)}
+                className="size-56 md:size-60 xl:size-64 rounded-2xl bg-white p-1"
+              />
+            ) : qr ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={qr}
@@ -267,9 +280,9 @@ function BookingInner() {
             <p className="label-mono mt-2 text-ink3">{ev.upi}</p>
             <Link
               href={upiUri}
-              className="label-mono mt-4 rounded-full border border-ink px-5 py-2.5 transition-colors duration-fast hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-tint"
+              className="mt-4 w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-indigo-600 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
             >
-              Open in UPI app
+              Open in UPI app (GPay / PhonePe / Paytm)
             </Link>
           </div>
 
@@ -379,9 +392,9 @@ function BookingInner() {
             onClick={confirm}
             disabled={!preview || busy || expired}
             aria-busy={busy}
-            className="label-mono cursor-pointer mt-5 w-full rounded-full bg-ink px-4 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
           >
-            {busy ? "Working…" : "Submit for verification"}
+            {busy ? "Working…" : "Submit for verification →"}
           </button>
           {!preview && !busy && (
             <p className="mt-2 text-xs text-ink3">
@@ -393,8 +406,20 @@ function BookingInner() {
             <p className="label-mono text-ink3 mb-2">Your details</p>
             <dl className="flex flex-col gap-1.5">
               <div className="flex justify-between gap-4">
-                <dt>Name</dt>
+                <dt>Exhibitor</dt>
                 <dd className="text-right text-ink">{booking.name}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt>Firm</dt>
+                <dd className="truncate text-right text-ink">
+                  {booking.firmName ?? "—"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt>Product</dt>
+                <dd className="truncate text-right text-ink">
+                  {booking.product ?? "—"}
+                </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt>Email</dt>

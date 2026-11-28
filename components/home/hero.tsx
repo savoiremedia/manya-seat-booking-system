@@ -1,145 +1,109 @@
-"use client";
-
-import { useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowDown, Mail } from "lucide-react";
 import {
-  MotionConfig,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
-import { Navbar } from "../navbar";
+  FacebookIcon,
+  InstagramIcon,
+  WhatsAppIcon,
+} from "@/components/brand-icons";
 
-const BACKDROP =
-  "radial-gradient(70% 42% at 50% 20%, rgba(255,241,183,0.95), rgba(255,241,183,0) 70%), linear-gradient(180deg, #f6d373 0%, #f0ab4f 32%, #e0803c 55%, #a4542b 74%, #57443a 89%, #3c3735 100%)";
-
-const DATES = [
-  { ev: "Jazz Under the Dome", date: "12 Dec 2026" },
-  { ev: "Founders Summit 2027", date: "09 Jan 2027" },
+const SOCIALS = [
+  {
+    label: "Instagram",
+    href: "https://www.instagram.com/events_by_manya",
+    icon: InstagramIcon,
+    external: true,
+  },
+  {
+    label: "WhatsApp",
+    href: "https://wa.me/919322333700",
+    icon: WhatsAppIcon,
+    external: true,
+  },
+  {
+    label: "Facebook",
+    href: "https://www.facebook.com/people/ManyaS/100076825328095/",
+    icon: FacebookIcon,
+    external: true,
+  },
+  {
+    label: "Email us",
+    href: "mailto:manyamasand@gmail.com",
+    icon: Mail,
+    external: false,
+  },
 ];
 
-const COPY =
-  "Choose a seat, pay the exact amount by QR, upload the screenshot. Our team verifies it, your seat turns green, and a receipt reaches your mail.";
-
-export function Hero() {
-  const reduce = useReducedMotion();
-  const heroRef = useRef<HTMLElement | null>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const headingSize = useTransform(
-    scrollYProgress,
-    (p) => `clamp(2.75rem, ${(8.5 - 4.5 * p).toFixed(3)}vw, 10rem)`,
-  );
-  const dateGapX = useTransform(scrollYProgress, [0, 1], ["4rem", "9rem"]);
-  const dateGapY = useTransform(scrollYProgress, [0, 1], ["1.5rem", "3.5rem"]);
-  const pullX = useSpring(useMotionValue(0), { stiffness: 180, damping: 14 });
-  const pullY = useSpring(useMotionValue(0), { stiffness: 180, damping: 14 });
-  const lean = (e: React.MouseEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    pullX.set(
-      Math.max(-6, Math.min(6, (e.clientX - r.left - r.width / 2) * 0.18)),
-    );
-    pullY.set(
-      Math.max(-4, Math.min(4, (e.clientY - r.top - r.height / 2) * 0.18)),
-    );
-  };
-  const settle = () => {
-    pullX.set(0);
-    pullY.set(0);
-  };
-
-  const words = COPY.split(" ");
-
+export async function Hero() {
   return (
-    <MotionConfig reducedMotion="user">
-      <section ref={heroRef} style={{ backgroundImage: BACKDROP }}>
-        <header className="mb-24">
-          <div className=" absolute w-full top-0 z-40 ">
-            <Navbar />
-          </div>
-        </header>
-        <div className="relative flex md:min-h-screen flex-col justify-between overflow-hidden px-5 pt-12 pb-14 sm:px-8">
-          <div className="mx-auto w-full max-w-7xl lg:space-y-10 flex flex-col justify-center items-center">
-            <motion.h1
-              className="mt-6 sm:text-center text-[clamp(4rem,8.5vw,10rem)] leading-[0.92] tracking-[-0.02em] text-ink uppercase"
-              style={reduce ? undefined : { fontSize: headingSize }}
-            >
-              Every seat priced
-              <br />
-              on its own.
-            </motion.h1>
+    <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-white via-slate-50 to-slate-100 py-12 sm:py-20">
+      {/* Background Image */}
+      <div className="absolute inset-0 -z-10">
+        <Image
+          src="/events/event-image.webp"
+          alt="Manya Masand event venue"
+          fill
+          sizes="100vw"
+          className="object-cover opacity-30 sm:opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/50 via-slate-50/5 to-white/50" />
+      </div>
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-8 text-center relative z-10">
+     
+        {/* Main Heading */}
+        <h1 className="mt-4 sm:mt-6 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-6xl">
+          Reserve Your Ideal Stall, <br className="hidden sm:inline" />
+          <span className="text-indigo-600">Priced Transparently.</span>
+        </h1>
 
-            <motion.div
-              className="mt-10 flex max-w-3xl flex-wrap gap-x-16 gap-y-6"
-              style={
-                reduce ? undefined : { columnGap: dateGapX, rowGap: dateGapY }
-              }
-            >
-              {DATES.map((d) => (
-                <div key={d.ev}>
-                  <p className="label-mono font-medium text-ink2">{d.ev}</p>
-                  <p className="font-heading mt-1 text-2xl tracking-tight text-ink uppercase sm:text-3xl">
-                    {d.date}
-                  </p>
-                </div>
-              ))}
-            </motion.div>
+        {/* Description */}
+        <p className="mx-auto mt-4 sm:mt-6 max-w-2xl text-sm sm:text-lg text-slate-600 leading-relaxed">
+          Select your exhibition tables on the floor plan, pay directly via UPI QR code, and upload your payment proof. 
+          Your table is confirmed upon instant verification with an official digital receipt.
+        </p>
 
-            <motion.p
-              className="max-w-xl lg:max-w-4xl lg:text-center mt-14 text-[18px] text-balance sm:text-lg leading-relaxed text-paper md:text-xl"
-              initial="light"
-              whileInView="full"
-              viewport={{ once: true, amount: 0.5 }}
-              variants={{
-                light: { transition: { staggerChildren: 0.035 } },
-                full: { transition: { staggerChildren: 0.035 } },
-              }}
-            >
-              {words.map((w, i) => (
-                <motion.span
-                  key={i}
-                  className="inline-block"
-                  variants={{
-                    light: { opacity: 0.18, filter: "blur(3px)", y: 5 },
-                    full: {
-                      opacity: 1,
-                      filter: "blur(0px)",
-                      y: 0,
-                      transition: { duration: 0.45, ease: "easeOut" },
-                    },
-                  }}
-                >
-                  {i < words.length - 1 ? `${w}\u00A0` : w}
-                </motion.span>
-              ))}
-            </motion.p>
+        {/* Action Buttons */}
+        <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <Link
+            href="#events"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            Explore Events
+            <ArrowDown className="size-4" />
+          </Link>
+          <Link
+            href="/lookup"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50"
+          >
+            Check Existing Booking
+          </Link>
+        </div>
 
-            <motion.div
-              className="mt-10 inline-block"
-              initial={{ opacity: 0, y: 16, scale: 0.97 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.6 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              style={reduce ? undefined : { x: pullX, y: pullY }}
-              onMouseMove={lean}
-              onMouseLeave={settle}
-            >
-              <Link
-                href="#events"
-                className="text-lg tracking-wide rounded-full px-10 py-4 text-paper transition-all duration-fast bg-stamp hover:bg-ink active:translate-y-px"
+        {/* Social links */}
+        <div className="mt-8 sm:mt-10">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+            Follow the exhibition
+          </p>
+          <div className="mt-3 flex items-center justify-center gap-2.5">
+            {SOCIALS.map((s) => (
+              <a
+                key={s.label}
+                href={s.href}
+                {...(s.external
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+                aria-label={s.label}
+                title={s.label}
+                className="grid size-11 place-items-center rounded-full border border-slate-300 bg-white/90 text-slate-600 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
-                See the events
-              </Link>
-            </motion.div>
+                <s.icon className="size-[18px]" />
+              </a>
+            ))}
           </div>
         </div>
-      </section>
-    </MotionConfig>
+
+    
+      </div>
+    </section>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
 import { browser } from "@/lib/supabase/client";
-import { toEventDoc, toSeat, type EventRow, type SeatRow } from "@/lib/db";
-import { useSeatRows } from "@/lib/realtime";
-import type { Seat, SeatState } from "@/lib/types";
+import { toEventDoc, toStall, type EventRow, type StallRow } from "@/lib/db";
+import { useStallRows } from "@/lib/realtime";
+import type { Stall, StallState } from "@/lib/types";
 import { SaleToolbar } from "../_components/sale-toolbar";
-import { SeatPicker } from "../_components/seat-picker";
+import { StallPicker } from "../_components/seat-picker";
 import { BookingForm, type BookForm, type BookErrors } from "../_components/booking-form";
 import { BookedPanel, type Booked } from "../_components/booked-panel";
 import { Detail } from "../_components/queue-detail";
@@ -16,10 +16,16 @@ export default function AdminBookPage() {
   const [events, setEvents] = useState<EventRow[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [eventSlug, setEventSlug] = useState<string>("");
-  const [seats, setSeats] = useState<SeatRow[]>([]);
-  const [seatsLoading, setSeatsLoading] = useState(false);
-  const [selected, setSelected] = useState<Seat[]>([]);
-  const [form, setForm] = useState<BookForm>({ name: "", phone: "", email: "" });
+  const [stalls, setStalls] = useState<StallRow[]>([]);
+  const [stallsLoading, setStallsLoading] = useState(false);
+  const [selected, setSelected] = useState<Stall[]>([]);
+  const [form, setForm] = useState<BookForm>({
+    name: "",
+    phone: "",
+    email: "",
+    firmName: "",
+    product: "",
+  });
   const [errors, setErrors] = useState<BookErrors>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,54 +58,59 @@ export default function AdminBookPage() {
     };
   }, []);
 
-  // load seats whenever the event changes
+  // load stalls whenever the event changes
   useEffect(() => {
     setSelected([]);
     setDone(null);
     setNotice(null);
-    setSeats([]);
+    setStalls([]);
     if (!ev) return;
     let stop = false;
-    setSeatsLoading(true);
+    setStallsLoading(true);
     browser()
-      .from("seats")
-      .select("id, event_id, code, row, label, price, status, hold_expires_at")
+      .from("stalls")
+      .select("id, event_id, code, row, label, price, size, zone, status, hold_expires_at, tables")
       .eq("event_id", ev.id)
       .order("code")
       .then(({ data, error }: { data: unknown; error: { message: string } | null }) => {
         if (stop) return;
-        if (!error) setSeats((data as unknown as SeatRow[]) ?? []);
-        setSeatsLoading(false);
+        if (!error) setStalls((data as unknown as StallRow[]) ?? []);
+        setStallsLoading(false);
       })
       .catch(() => {
-        if (!stop) setSeatsLoading(false);
+        if (!stop) setStallsLoading(false);
       });
     return () => {
       stop = true;
     };
   }, [ev]);
 
-  const { states } = useSeatRows(ev?.id ?? "", seats);
-  const view = ev && seats.length > 0 ? toEventDoc(ev, seats) : null;
-  const mappedSeats = seats.map(toSeat);
-  const counts: Record<SeatState, number> = { available: 0, pending: 0, booked: 0 };
-  for (const s of seats) {
+  const { states } = useStallRows(ev?.id ?? "", stalls);
+  const view = ev && stalls.length > 0 ? toEventDoc(ev, stalls) : null;
+  const mappedStalls = stalls.map(toStall);
+  const counts: Record<StallState, number> = { available: 0, pending: 0, booked: 0 };
+  for (const s of stalls) {
     const st = states[s.code] ?? "available";
-    counts[st] += 1;
+    counts[st] += s.tables ?? 1;
   }
 
-  function pick(seat: Seat, state: SeatState) {
-    if (state !== "available") return; // only red seats can be booked
-    const already = selected.some((s) => s.id === seat.id);
-    if (!already && selected.length >= 5) {
-      setNotice("You can book up to 5 seats in one go.");
-      return;
-    }
-    // toggle in/out of the pick list — 1..5 seats per counter sale
+  /** tables covered by the current pick (a unit may hold 1..3 tables) */
+  const selectedTables = selected.reduce((n, s) => n + s.tables, 0);
+
+  /** total = sum of the picked units' prices */
+  const total = useMemo(() => {
+    if (selected.length === 0) return 0;
+    return selected.reduce((sum, s) => sum + s.price, 0);
+  }, [selected]);
+
+  function pick(stall: Stall, state: StallState) {
+    if (state !== "available") return; // only available stalls can be booked
+    const already = selected.some((s) => s.id === stall.id);
+    // toggle in/out of the pick list — any number of tables may be booked
     setSelected((cur) =>
       already
-        ? cur.filter((s) => s.id !== seat.id)
-        : [...cur, seat].sort((a, b) => a.id.localeCompare(b.id)),
+        ? cur.filter((s) => s.id !== stall.id)
+        : [...cur, stall].sort((a, b) => a.id.localeCompare(b.id)),
     );
     setNotice(null);
     setDone(null);
@@ -107,9 +118,11 @@ export default function AdminBookPage() {
 
   function validate() {
     const e: BookErrors = {};
-    if (!form.name.trim()) e.name = "Enter the attendee's name.";
+    if (!form.name.trim()) e.name = "Enter the exhibitor name.";
+    if (!form.firmName.trim()) e.firmName = "Enter the firm name.";
+    if (!form.product.trim()) e.product = "Enter the product / category exhibited.";
     if (form.phone.replace(/\D/g, "").length < 10)
-      e.phone = "Enter a 10-digit phone number.";
+      e.phone = "Enter a 10-digit contact number.";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
       e.email = "Enter a valid email, or leave it blank.";
     setErrors(e);
@@ -120,7 +133,9 @@ export default function AdminBookPage() {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) {
-      const first = (["name", "phone", "email"] as const).find((k) => errs[k]);
+      const first = (["name", "firmName", "product", "phone", "email"] as const).find(
+        (k) => errs[k],
+      );
       if (first) document.getElementById(`a-${first}`)?.focus();
       return;
     }
@@ -133,29 +148,31 @@ export default function AdminBookPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventSlug: ev.slug,
-          seatCodes: selected.map((s) => s.id),
+          stallCodes: selected.map((s) => s.id),
           name: form.name.trim(),
+          firmName: form.firmName.trim(),
+          product: form.product.trim(),
           phone: form.phone.trim(),
           email: form.email.trim() || undefined,
         }),
       });
       if (res.status === 409) {
         const data = (await res.json().catch(() => null)) as {
-          seats?: string[];
+          stalls?: string[];
         } | null;
-        const contested = new Set(data?.seats ?? []);
+        const contested = new Set(data?.stalls ?? []);
         setNotice(
           contested.size > 0
             ? `${[...contested].join(", ")} ${
                 contested.size === 1 ? "was" : "were"
-              } just taken — that ${contested.size === 1 ? "seat" : "those seats"} came off your pick. Book the rest?`
-            : "Those seats were just taken — pick different red seats.",
+              } just taken — that ${contested.size === 1 ? "table" : "those tables"} came off your pick. Book the rest?`
+            : "Those tables were just taken — pick different ones.",
         );
         setSelected((cur) => cur.filter((s) => !contested.has(s.id)));
         return;
       }
       if (!res.ok) {
-        setNotice("Couldn't book those seats. Try again.");
+        setNotice("Couldn't book those tables. Try again.");
         return;
       }
       const data = (await res.json()) as {
@@ -164,10 +181,10 @@ export default function AdminBookPage() {
       };
       setDone({ reference: data.reference, receiptNo: data.receiptNo });
       setSelected([]);
-      setForm({ name: "", phone: "", email: "" });
+      setForm({ name: "", phone: "", email: "", firmName: "", product: "" });
       setErrors({});
     } catch {
-      setNotice("Network error — the seats weren't booked. Try again.");
+      setNotice("Network error — the tables weren't booked. Try again.");
     } finally {
       setBusy(false);
     }
@@ -175,8 +192,8 @@ export default function AdminBookPage() {
 
   return (
     <AdminChrome
-      title="Book seats"
-      subtitle="Counter sale — take the payment at the desk and issue the receipt on the spot."
+      title="Book Stalls"
+      subtitle="Counter sale — book tables directly and issue the receipt on the spot."
     >
       {loadFailed && (
         <div className="mt-6 rounded-3xl border border-alarm px-6 py-10 text-center">
@@ -192,20 +209,20 @@ export default function AdminBookPage() {
 
       {events !== null && !loadFailed && (
         <>
-          {/* event dropdown + live seat status, one line */}
+          {/* event dropdown + live stall status, one line */}
           <SaleToolbar
             events={events}
             eventSlug={eventSlug}
             onPick={setEventSlug}
             counts={counts}
-            selectedCount={selected.length}
+            selectedCount={selectedTables}
           />
 
           {ev && (
-            <SeatPicker
-              loading={seatsLoading}
+            <StallPicker
+              loading={stallsLoading}
               doc={view}
-              seats={mappedSeats}
+              stalls={mappedStalls}
               states={states}
               selectedIds={selected.map((s) => s.id)}
               onSelect={pick}
@@ -221,6 +238,7 @@ export default function AdminBookPage() {
               errors={errors}
               busy={busy}
               notice={notice}
+              total={total}
               onField={(field, value) =>
                 setForm((f) => ({ ...f, [field]: value }))
               }

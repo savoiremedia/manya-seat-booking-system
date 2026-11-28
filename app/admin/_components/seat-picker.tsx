@@ -1,45 +1,54 @@
 "use client";
 
-import { SeatMap } from "@/components/seat-map";
-import type { EventDoc, Seat, SeatState } from "@/lib/types";
+import { StallMap } from "@/components/stall-map";
+import { HallMap } from "@/components/hall-map";
+import type { EventDoc, Stall, StallState } from "@/lib/types";
 
-export function SeatPicker({
+export function StallPicker({
   loading,
   doc,
-  seats,
+  stalls,
   states,
   selectedIds,
   onSelect,
 }: {
   loading: boolean;
-  doc: EventDoc | null;
-  seats: Seat[];
-  states: Record<string, SeatState>;
+  doc?: EventDoc | null;
+  stalls: Stall[];
+  states: Record<string, StallState>;
   selectedIds: string[];
-  onSelect: (seat: Seat, state: SeatState) => void;
+  onSelect: (stall: Stall, state: StallState) => void;
 }) {
+  const hall = doc?.floorPlan === "hall";
   return (
     <div
       role="group"
-      aria-label="Select seats — unbooked ones only, up to five"
+      aria-label="Select tables — available ones only"
       className="mt-4"
     >
-      {loading && seats.length === 0 ? (
+      {loading && stalls.length === 0 ? (
         <div
-          className="h-64 w-full animate-pulse rounded-3xl bg-tint"
+          className="h-64 w-full animate-pulse rounded-2xl bg-slate-100"
           role="status"
-          aria-label="Loading seats"
+          aria-label="Loading stalls"
         />
-      ) : doc ? (
-        <div className="rounded-3xl border border-rule2 bg-tint p-4 shadow-lift">
-          <SeatMap
-            rows={doc.rows}
-            cols={doc.cols}
-            seats={seats}
-            states={states}
-            selectedIds={selectedIds}
-            onSelect={onSelect}
-          />
+      ) : stalls.length > 0 ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          {hall ? (
+            <HallMap
+              stalls={stalls}
+              states={states}
+              selectedIds={selectedIds}
+              onSelect={onSelect}
+            />
+          ) : (
+            <StallMap
+              stalls={stalls}
+              states={states}
+              selectedIds={selectedIds}
+              onSelect={onSelect}
+            />
+          )}
         </div>
       ) : null}
     </div>

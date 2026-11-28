@@ -3,13 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { StatCard } from "@/components/admin-chrome";
-import { SeatGrid, SeatLegend } from "./seat-grid";
+import { StallGrid, StallLegend } from "./seat-grid";
 import { CheckCircle2, Clock, IndianRupee, Lock } from "lucide-react";
 import { browser } from "@/lib/supabase/client";
-import { seatsOf, toSeat, type SeatRow, type BookingRow } from "@/lib/db";
+import { stallsOf, toStall, type StallRow, type BookingRow } from "@/lib/db";
 import { rupees } from "@/lib/format";
-import { useSeatRows } from "@/lib/realtime";
-import type { SeatState } from "@/lib/types";
+import { useStallRows } from "@/lib/realtime";
+import type { StallState } from "@/lib/types";
 
 interface EventLite {
   id: string;
@@ -18,12 +18,12 @@ interface EventLite {
   name: string;
 }
 
-export function SeatChart() {
+export function StallChart() {
   const params = useSearchParams();
   const slug = params.get("event");
 
   const [events, setEvents] = useState<EventLite[] | null>(null);
-  const [seats, setSeats] = useState<SeatRow[]>([]);
+  const [stalls, setStalls] = useState<StallRow[]>([]);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [failed, setFailed] = useState(false);
 
@@ -31,27 +31,27 @@ export function SeatChart() {
     const { data, error } = await browser()
       .from("bookings")
       .select(
-        "reference, status, amount, event:event_id(slug), booking_seats(seat:seat_id(code, label))",
+        "reference, status, amount, event:event_id(slug), booking_stalls(stall:stall_id(code, label))",
       );
     if (error) return false;
     if (data) setBookings(data as unknown as BookingRow[]);
     return true;
   };
 
-  const loadSeats = useCallback(async (eventId: string) => {
+  const loadStalls = useCallback(async (eventId: string) => {
     const { data, error } = await browser()
-      .from("seats")
+      .from("stalls")
       .select("id, event_id, code, row, label, price, status, hold_expires_at")
       .eq("event_id", eventId)
       .order("code");
     if (error) return false;
-    setSeats((data as unknown as SeatRow[]) ?? []);
+    setStalls((data as unknown as StallRow[]) ?? []);
     return true;
   }, []);
   /** booking selected from the chart for deletion */
   const [pendingDelete, setPendingDelete] = useState<{
     reference: string;
-    seatLabel: string;
+    stallLabel: string;
     paid: boolean;
   } | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -86,7 +86,7 @@ export function SeatChart() {
     let stop = false;
     (async () => {
       try {
-        const ok = await loadSeats(ev.id);
+        const ok = await loadStalls(ev.id);
         if (!stop && !ok) setFailed(true);
       } catch {
         if (!stop) setFailed(true);
@@ -95,15 +95,15 @@ export function SeatChart() {
     return () => {
       stop = true;
     };
-  }, [ev?.id, loadSeats]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ev?.id, loadStalls]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { states } = useSeatRows(ev?.id ?? "", seats);
+  const { states } = useStallRows(ev?.id ?? "", stalls);
 
   if (failed) {
     return (
       <div className="mt-6 rounded-lg border border-destructive px-6 py-10 text-center">
         <p role="alert" className="text-destructive">
-          Couldn't load the seat chart — check your connection.
+          Couldn&apos;t load the stall chart — check your connection.
         </p>
       </div>
     );
@@ -120,12 +120,12 @@ export function SeatChart() {
 
   const eventId = ev.id;
 
-  const counts: Record<SeatState, number> = {
+  const counts: Record<StallState, number> = {
     available: 0,
     pending: 0,
     booked: 0,
   };
-  seats.forEach((s) => (counts[states[s.code] ?? "available"] += 1));
+  stalls.forEach((s) => (counts[states[s.code] ?? "available"] += 1));
 
   const forEvent = bookings.filter((b) => b.event?.slug === ev.slug);
   const revenue = forEvent
@@ -135,14 +135,14 @@ export function SeatChart() {
     .filter((b) => b.status === "pending_review")
     .reduce((sum, b) => sum + (b.amount ?? 0), 0);
 
-  // seat code → its active booking (one active booking per seat is enforced
+  // stall code → its active booking (one active booking per stall is enforced
   // by a partial unique index in the DB)
   const ACTIVE = ["held", "pending_review", "approved"];
-  const bookingBySeat = new Map<string, BookingRow>();
+  const bookingByStall = new Map<string, BookingRow>();
   for (const b of forEvent) {
     if (!ACTIVE.includes(b.status)) continue;
-    for (const s of seatsOf(b)) {
-      if (s.code && !bookingBySeat.has(s.code)) bookingBySeat.set(s.code, b);
+    for (const s of stallsOf(b)) {
+      if (s.code && !bookingByStall.has(s.code)) bookingByStall.set(s.code, b);
     }
   }
 
@@ -167,7 +167,7 @@ export function SeatChart() {
         return;
       }
       setPendingDelete(null);
-      await Promise.all([loadBookings(), loadSeats(eventId)]);
+      await Promise.all([loadBookings(), loadStalls(eventId)]);
     } catch {
       setDeleteError("Network error — the booking wasn't deleted. Try again.");
     } finally {
@@ -217,25 +217,20 @@ export function SeatChart() {
         Awaiting verification value: {rupees(awaiting)}
       </p>
 
-      <SeatLegend counts={counts} />
+      <StallLegend counts={counts} />
       </div>
 
       <div className="mt-2 rounded-lg border border-border bg-card p-4 sm:p-6">
-        <SeatGrid
-          rows={(() => [...new Set(seats.map((s) => s.row))].sort())()}
-          cols={Math.max(
-            0,
-            ...seats.map((s) => Number(s.label.replace(/\D/g, ""))),
-          )}
-          seats={seats.map(toSeat)}
+        <StallGrid
+          stalls={stalls.map(toStall)}
           states={states}
-          onSeatClick={(code) => {
-            const b = bookingBySeat.get(code);
+          onStallClick={(code) => {
+            const b = bookingByStall.get(code);
             if (!b) return;
             setPendingDelete({
               reference: b.reference,
-              seatLabel:
-                seatsOf(b)
+              stallLabel:
+                stallsOf(b)
                   .map((s) => s.label)
                   .filter(Boolean)
                   .join(", ") || "—",
@@ -245,7 +240,7 @@ export function SeatChart() {
           }}
         />
         <p className="label-mono mt-3 text-muted-foreground">
-          Booked and waiting seats are clickable — select one to delete its
+          Booked and waiting stalls are clickable — select one to delete its
           booking and free it.
         </p>
       </div>
@@ -254,12 +249,12 @@ export function SeatChart() {
         <div className="mt-6 rounded-lg border border-destructive bg-destructive/10 px-5 py-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-destructive">
-              ⚠ Delete booking {pendingDelete.reference} for seat
-              {pendingDelete.seatLabel.includes(",") ? "s" : ""}{" "}
-              {pendingDelete.seatLabel}? The seats go back on sale immediately
+              ⚠ Delete booking {pendingDelete.reference} for table
+              {pendingDelete.stallLabel.includes(",") ? "s" : ""}{" "}
+              {pendingDelete.stallLabel}? The tables go back on sale immediately
               and the receipt stops working. This can't be undone.
               {pendingDelete.paid &&
-                " This was a paid booking — the customer's seat will be released."}
+                " This was a paid booking — the customer's table will be released."}
             </span>
             <button
               type="button"

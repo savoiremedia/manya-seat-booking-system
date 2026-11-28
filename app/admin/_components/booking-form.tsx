@@ -3,10 +3,22 @@
 import type { FormEvent } from "react";
 import type { EventRow } from "@/lib/db";
 import { rupees } from "@/lib/format";
-import type { Seat } from "@/lib/types";
+import type { Stall } from "@/lib/types";
 
-export type BookForm = { name: string; phone: string; email: string };
-export type BookErrors = { name?: string; phone?: string; email?: string };
+export type BookForm = {
+  name: string;
+  phone: string;
+  email: string;
+  firmName: string;
+  product: string;
+};
+export type BookErrors = {
+  name?: string;
+  phone?: string;
+  email?: string;
+  firmName?: string;
+  product?: string;
+};
 
 export function BookingForm({
   ev,
@@ -15,18 +27,22 @@ export function BookingForm({
   errors,
   busy,
   notice,
+  total: totalProp,
   onField,
   onSubmit,
 }: {
   ev: EventRow;
-  selected: Seat[];
+  selected: Stall[];
   form: BookForm;
   errors: BookErrors;
   busy: boolean;
   notice: string | null;
+  total?: number;
   onField: (field: keyof BookForm, value: string) => void;
   onSubmit: (e: FormEvent) => void;
 }) {
+  const total = totalProp ?? selected.reduce((sum, s) => sum + s.price, 0);
+
   return (
     <form
       onSubmit={onSubmit}
@@ -46,17 +62,15 @@ export function BookingForm({
       </ul>
       <div className="mt-3 flex items-baseline justify-between">
         <span className="label-mono tabular text-ink3">
-          {selected.length}/5 seats
+          {selected.reduce((n, s) => n + s.tables, 0)} tables picked
         </span>
-        <span className="tabular text-lg font-semibold">
-          {rupees(selected.reduce((sum, s) => sum + s.price, 0))}
-        </span>
+        <span className="tabular text-lg font-semibold">{rupees(total)}</span>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="a-name" className="label-mono block text-ink2">
-            Name
+            Exhibitor Name
           </label>
           <input
             id="a-name"
@@ -72,13 +86,63 @@ export function BookingForm({
           />
           <div className="mt-1 min-h-4">
             {errors.name && (
-              <p id="a-name-err" className="text-xs text-alarm">{errors.name}</p>
+              <p id="a-name-err" className="text-xs text-alarm">
+                {errors.name}
+              </p>
+            )}
+          </div>
+        </div>
+        <div>
+          <label htmlFor="a-firmName" className="label-mono block text-ink2">
+            Firm / Company Name
+          </label>
+          <input
+            id="a-firmName"
+            type="text"
+            autoComplete="organization"
+            value={form.firmName}
+            aria-invalid={!!errors.firmName}
+            aria-describedby={errors.firmName ? "a-firmName-err" : undefined}
+            onChange={(e) => onField("firmName", e.target.value)}
+            className={`mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+              errors.firmName ? "border-alarm" : "border-rule2"
+            }`}
+          />
+          <div className="mt-1 min-h-4">
+            {errors.firmName && (
+              <p id="a-firmName-err" className="text-xs text-alarm">
+                {errors.firmName}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="a-product" className="label-mono block text-ink2">
+            Product / Category Exhibited
+          </label>
+          <input
+            id="a-product"
+            type="text"
+            value={form.product}
+            aria-invalid={!!errors.product}
+            aria-describedby={errors.product ? "a-product-err" : undefined}
+            onChange={(e) => onField("product", e.target.value)}
+            placeholder="e.g. Handloom textiles, jewellery, software"
+            className={`mt-1.5 w-full rounded-lg border bg-paper px-3.5 py-2.5 outline-none transition-colors duration-fast focus:border-stamp focus:ring-1 focus:ring-stamp ${
+              errors.product ? "border-alarm" : "border-rule2"
+            }`}
+          />
+          <div className="mt-1 min-h-4">
+            {errors.product && (
+              <p id="a-product-err" className="text-xs text-alarm">
+                {errors.product}
+              </p>
             )}
           </div>
         </div>
         <div>
           <label htmlFor="a-phone" className="label-mono block text-ink2">
-            Phone
+            Contact Number
           </label>
           <input
             id="a-phone"
@@ -96,7 +160,9 @@ export function BookingForm({
           />
           <div className="mt-1 min-h-4">
             {errors.phone && (
-              <p id="a-phone-err" className="text-xs text-alarm">{errors.phone}</p>
+              <p id="a-phone-err" className="text-xs text-alarm">
+                {errors.phone}
+              </p>
             )}
           </div>
         </div>
@@ -120,7 +186,9 @@ export function BookingForm({
           />
           <div className="mt-1 min-h-4">
             {errors.email && (
-              <p id="a-email-err" className="text-xs text-alarm">{errors.email}</p>
+              <p id="a-email-err" className="text-xs text-alarm">
+                {errors.email}
+              </p>
             )}
           </div>
         </div>
@@ -138,11 +206,7 @@ export function BookingForm({
         aria-busy={busy}
         className="label-mono cursor-pointer mt-5 w-full rounded-full bg-ink px-6 py-3.5 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-px disabled:opacity-60"
       >
-        {busy
-          ? "Booking…"
-          : `Book & issue receipt · ${rupees(
-              selected.reduce((sum, s) => sum + s.price, 0),
-            )}`}
+        {busy ? "Booking…" : `Book & issue receipt · ${rupees(total)}`}
       </button>
     </form>
   );

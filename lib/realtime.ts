@@ -2,27 +2,27 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { browser } from "./supabase/client";
-import { deriveStates, type SeatRow } from "./db";
-import type { SeatState } from "./types";
+import { deriveStallStates, type StallRow } from "./db";
+import type { StallState } from "./types";
 
-const SEAT_COLS =
-  "id, event_id, code, row, label, price, status, hold_expires_at";
+const STALL_COLS =
+  "id, event_id, code, row, label, price, size, zone, status, hold_expires_at, tables";
 
 /**
- * Live seat rows for one event: server-rendered rows + a public broadcast
- * channel (`seats:<eventDbId>`) that the API routes ping after every seat
- * mutation. On a ping we re-fetch the seats through the anon RLS read —
+ * Live stall rows for one event: server-rendered rows + a public broadcast
+ * channel (`stalls:<eventDbId>`) that the API routes ping after every stall
+ * mutation. On a ping we re-fetch the stalls through the anon RLS read —
  * the payload itself carries no data. Re-renders every second while a hold
  * has a countdown so expired holds flip back to white without a ping.
  *
  * (postgres_changes is not usable here: this Supabase project enforces
  * Realtime Authorization, which blocks anonymous subscribers entirely.)
  */
-export function useSeatRows(
+export function useStallRows(
   eventDbId: string,
-  initial: SeatRow[],
-): { states: Record<string, SeatState> } {
-  const [rows, setRows] = useState<Record<string, SeatRow>>(() =>
+  initial: StallRow[],
+): { states: Record<string, StallState> } {
+  const [rows, setRows] = useState<Record<string, StallRow>>(() =>
     Object.fromEntries(initial.map((r) => [r.code, r])),
   );
   const [now, setNow] = useState(() => Date.now());
@@ -35,13 +35,13 @@ export function useSeatRows(
   const refetch = useCallback(async () => {
     if (!eventDbId) return;
     const { data } = await browser()
-      .from("seats")
-      .select(SEAT_COLS)
+      .from("stalls")
+      .select(STALL_COLS)
       .eq("event_id", eventDbId);
     if (data) {
       setRows(
         Object.fromEntries(
-          (data as unknown as SeatRow[]).map((r) => [r.code, r]),
+          (data as unknown as StallRow[]).map((r) => [r.code, r]),
         ),
       );
     }
@@ -50,7 +50,7 @@ export function useSeatRows(
   useEffect(() => {
     if (!eventDbId) return; // no event selected yet — nothing to subscribe to
     const channel = browser()
-      .channel(`seats:${eventDbId}`)
+      .channel(`stalls:${eventDbId}`)
       .on("broadcast", { event: "changed" }, () => {
         void refetch();
       })
@@ -69,5 +69,5 @@ export function useSeatRows(
     return () => clearInterval(t);
   }, [ticking]);
 
-  return { states: deriveStates(Object.values(rows), now) };
+  return { states: deriveStallStates(Object.values(rows), now) };
 }

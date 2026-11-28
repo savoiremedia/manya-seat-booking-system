@@ -1,38 +1,33 @@
 import type { Metadata } from "next";
-import { Anton, DM_Sans } from "next/font/google";
-import { LenisProvider } from "@/components/lenis-provider";
 import "./globals.css";
 
-
-const anton = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-anton",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-dm",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Event By Manya",
+  title: "Event By Manya — Stall Booking",
   description:
-    "Pick a seat, pay by QR, upload the screenshot. Verified bookings get a receipt.",
+    "Pick an exhibition table, pay by QR, upload the screenshot. Verified bookings get an instant receipt.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html
-      lang="en"
-      className={`${anton.variable} ${dmSans.variable} h-full`}
-    >
-      <link href="/logo.jpeg" rel="icon" />
-      <body className="flex min-h-full flex-col">
-        <LenisProvider />
+    <html lang="en" className="h-full">
+      <head>
+        <link rel="icon" href="/logo.jpeg" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="flex min-h-full flex-col font-sans bg-background text-foreground antialiased">
         {children}
       </body>
     </html>

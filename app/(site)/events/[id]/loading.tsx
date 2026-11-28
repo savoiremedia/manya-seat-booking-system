@@ -8,7 +8,7 @@ export default function MapFallback() {
       />
       <div className="mt-5 h-40 w-full animate-pulse rounded-3xl bg-tint" />
       <div className="mt-6 h-72 w-full animate-pulse rounded-3xl bg-tint" />
-      <span className="sr-only">Loading the seat map…</span>
+      <span className="sr-only">Loading the stall map…</span>
     </div>
   );
 }

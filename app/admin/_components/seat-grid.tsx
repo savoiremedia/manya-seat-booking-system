@@ -1,151 +1,91 @@
 "use client";
 
-import { SeatGlyphPaths, rupee, shortPrice } from "@/components/seat-glyph";
-import type { Seat, SeatState } from "@/lib/types";
+import { StallGlyph, type StallGlyphState } from "@/components/stall-glyph";
+import type { Stall, StallState } from "@/lib/types";
 
-/* Admin-only seat chart: the shared theatre-seat glyph (red = free), price
-   set on the seat cushion in white. The public SeatMap uses the same
-   state palette now; only the price placement differs. */
+/* Admin stall chart — three large exhibition tables.
+   Blue = available, Green = booked, White = waiting. */
 
-const SEAT_FILL: Record<SeatState, string> = {
-  available: "#E5092D",
-  pending: "#d1d5db",
-  booked: "#374151",
+const STATE_LABEL: Record<StallState, string> = {
+  available: "Available",
+  pending: "Waiting",
+  booked: "Booked",
 };
 
-const STATE_LABEL: Record<SeatState, string> = {
-  available: "available",
-  pending: "waiting for payment",
-  booked: "booked",
-};
-
-/** Seat glyph with the price on the cushion (white on the state fill). */
-function SeatGlyph({ price, state }: { price: number; state: SeatState }) {
-  const txt = shortPrice(price);
-  const fit = txt.length >= 5 ? 134 : undefined;
-  return (
-    <svg viewBox="0 0 512 512" aria-hidden className="h-full w-full">
-      <SeatGlyphPaths fill={SEAT_FILL[state]} />
-      <text
-        x={259}
-        y={465}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={65}
-        fontWeight={700}
-        fill="white"
-        textLength={fit}
-        lengthAdjust={fit ? "spacingAndGlyphs" : undefined}
-      >
-        {txt}
-      </text>
-    </svg>
-  );
-}
-
-export function SeatGrid({
-  rows,
-  cols,
-  seats,
-  states,
-  onSeatClick,
-}: {
-  rows: string[];
-  cols: number;
-  seats: Seat[];
-  states: Record<string, SeatState>;
-  /** when set, pending/booked seats become buttons (opens booking detail
-      e.g. to delete the booking) */
-  onSeatClick?: (seatId: string) => void;
+export function StallGrid(props: {
+  stalls: Stall[];
+  states: Record<string, StallState>;
+  onStallClick?: (stallId: string) => void;
 }) {
-  const byLabel = new Map(seats.map((s) => [s.label, s]));
+  const { stalls, states, onStallClick } = props;
 
   return (
-    <div className="w-full overflow-x-auto pb-2">
-      <div className="min-w-[560px]">
-        {/* stage — soft arc, the one curve on the page */}
-        <div className="mb-7 flex flex-col items-center gap-1.5">
-          <div className="h-7 w-full max-w-md rounded-t-full border-t-2 border-foreground" />
-          <span className="label-mono text-muted-foreground">Stage</span>
-        </div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+      {stalls.map((stall) => {
+        const state = states[stall.id] ?? "available";
+        const clickable = !!onStallClick && state !== "available";
 
-        <div className="flex flex-col items-center gap-3">
-          {rows.map((row) => (
-            <div key={row} className="flex items-center gap-3">
-              <span className="label-mono w-4 shrink-0 text-muted-foreground">
-                {row}
-              </span>
-              <div className="flex items-center justify-center gap-2">
-                {Array.from({ length: cols }, (_, i) => {
-                  const label = `${row}${i + 1}`;
-                  const seat = byLabel.get(label);
-                  if (!seat) return <span key={label} className="size-16" />;
-                  const state = states[seat.id] ?? "available";
-                  const clickable = !!onSeatClick && state !== "available";
-                  const seatClass = `size-16 shrink-0 outline-none transition-transform duration-fast ease-ledger focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card xl:size-18 ${
-                    state === "available" ? "hover:-translate-y-0.5" : ""
-                  }`;
-                  const aria = `Seat ${label}, ${rupee(seat.price)}, ${STATE_LABEL[state]}${
-                    clickable ? " — press to view or delete booking" : ""
-                  }`;
-                  const glyph = <SeatGlyph price={seat.price} state={state} />;
-                  if (clickable) {
-                    return (
-                      <button
-                        key={label}
-                        type="button"
-                        onClick={() => onSeatClick(seat.id)}
-                        aria-label={aria}
-                        className={`${seatClass} cursor-pointer hover:-translate-y-0.5`}
-                      >
-                        {glyph}
-                      </button>
-                    );
-                  }
-                  return (
-                    <div
-                      key={label}
-                      role="img"
-                      aria-label={aria}
-                      className={seatClass}
-                    >
-                      {glyph}
-                    </div>
-                  );
-                })}
-              </div>
-              <span className="label-mono w-4 shrink-0 text-right text-muted-foreground">
-                {row}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+        const inner = (
+          <>
+            <StallGlyph
+              state={state as StallGlyphState}
+              code={stall.id}
+              label={stall.label}
+              price={stall.price}
+              className="w-full max-w-[15rem]"
+            />
+            <h3 className="mt-1 text-base font-bold text-slate-900 sm:text-lg">
+              {stall.label}
+            </h3>
+            <p className="mt-0.5 text-[11px] font-medium text-slate-500 sm:text-xs">
+              {stall.size ?? "10 ft × 10 ft"} · premium table
+            </p>
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+              {STATE_LABEL[state]}
+            </p>
+          </>
+        );
+
+        if (clickable) {
+          return (
+            <button
+              key={stall.id}
+              type="button"
+              onClick={() => onStallClick(stall.id)}
+              aria-label={`${stall.label}, ₹${stall.price.toLocaleString("en-IN")}, ${STATE_LABEL[state]} — press to view or delete booking`}
+              className="flex cursor-pointer flex-col items-center rounded-2xl border-2 border-transparent bg-white p-4 transition-all hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+            >
+              {inner}
+            </button>
+          );
+        }
+        return (
+          <div
+            key={stall.id}
+            role="img"
+            aria-label={`${stall.label}, ₹${stall.price.toLocaleString("en-IN")}, ${STATE_LABEL[state]}`}
+            className="flex flex-col items-center rounded-2xl border-2 border-transparent bg-white p-4 sm:p-5"
+          >
+            {inner}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** Neutral legend — mini seat glyphs in the exact state colors. */
-export function SeatLegend({ counts }: { counts: Record<SeatState, number> }) {
-  const items: { state: SeatState; label: string }[] = [
-    { state: "available", label: "Free" },
-    { state: "pending", label: "Waiting" },
-    { state: "booked", label: "Booked" },
-   
-    
+/** Neutral legend — coloured dots with the exhibition palette. */
+export function StallLegend({ counts }: { counts: Record<StallState, number> }) {
+  const items: { state: StallState; label: string; color: string }[] = [
+    { state: "available", label: "Available", color: "bg-blue-500" },
+    { state: "pending", label: "Waiting", color: "bg-white border border-slate-300" },
+    { state: "booked", label: "Booked", color: "bg-green-500" },
   ];
   return (
     <ul className="flex flex-wrap items-center gap-2">
-      {items.map(({ state, label }) => (
+      {items.map(({ state, label, color }) => (
         <li key={state} className="flex items-center gap-2 px-3 py-1.5">
-          
-          <svg
-            viewBox="0 0 512 512"
-            aria-hidden
-            className="size-5 shrink-0"
-          >
-            <SeatGlyphPaths fill={SEAT_FILL[state]} />
-          </svg>
+          <span className={`size-3.5 shrink-0 rounded-full ${color}`} />
           <span className="text-sm text-muted-foreground">
             {label} ({counts[state]})
           </span>

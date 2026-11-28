@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
 import { Input } from "@/components/ui/input";
 import { browser } from "@/lib/supabase/client";
-import { seatsOf, type BookingRow } from "@/lib/db";
+import { stallsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 import { BookingStats } from "../_components/booking-stats";
 import { createColumns } from "./columns";
 import { DataTable } from "./data-table";
 
 const SELECT =
-  "*, event:event_id(slug, name, date), booking_seats(seat:seat_id(code, label, row))";
+  "*, event:event_id(slug, name, date), booking_stalls(stall:stall_id(code, label, row))";
 
 const FILTERS: { key: "all" | BookingStatus; label: string }[] = [
   { key: "all", label: "All" },
@@ -67,11 +67,13 @@ export default function AdminUsersPage() {
         if (!q) return true;
         const hay = [
           b.name,
+          b.firm_name ?? "",
+          b.product ?? "",
           b.phone,
           b.email ?? "",
           b.reference,
           b.event?.name ?? "",
-          ...seatsOf(b).map((s) => s.label ?? ""),
+          ...stallsOf(b).map((s) => s.label ?? ""),
         ]
           .join(" ")
           .toLowerCase();
@@ -106,14 +108,14 @@ export default function AdminUsersPage() {
       <div className="mt-6 flex flex-col gap-3">
         <div>
           <label htmlFor="bq" className="sr-only">
-            Search by name, phone, email, reference, event or seat
+            Search by name, phone, email, reference, event or table
           </label>
           <Input
             id="bq"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, phone, email, reference, event or seat"
+            placeholder="Search by name, firm, product, phone, reference, event or table"
             className="h-10 bg-card"
           />
         </div>

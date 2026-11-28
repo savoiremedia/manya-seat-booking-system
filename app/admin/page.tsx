@@ -18,7 +18,7 @@ export default function AdminPage() {
   return (
     <AdminChrome
       title="Verification queue"
-      subtitle="Check the payment screenshot, then confirm or reject the seat."
+      subtitle="Check the payment screenshot, then confirm or reject the booking."
       status={
         rows === null ? "Loading…" : `${queue.length} waiting · ${confirmed} confirmed`
       }
@@ -58,7 +58,7 @@ export default function AdminPage() {
             href="/admin/seats"
             className="label-mono mt-6 inline-block rounded-full border border-rule2 px-4 py-2 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
           >
-            View the seat chart
+            View the stall chart
           </Link>
         </div>
       )}

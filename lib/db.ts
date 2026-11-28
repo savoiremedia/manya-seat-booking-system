@@ -2,9 +2,10 @@ import type {
   Booking,
   BookingStatus,
   EventDoc,
-  Seat,
-  SeatState,
+  Stall,
+  StallState,
 } from "./types";
+import { qrPublicUrl } from "./payment-qr";
 
 /* ── raw rows (PostgREST, with embeds) ─────────────────────────────── */
 
@@ -21,9 +22,14 @@ export interface EventRow {
   upi: string;
   payee: string;
   status: string;
+  stall_pricing: Record<string, number> | null;
+  /** floor plan style — "grid" (default) or "hall" */
+  floor_plan?: string | null;
+  /** admin-uploaded payment QR (storage path) — falls back to the generated UPI QR */
+  qr_image_path?: string | null;
 }
 
-export interface SeatRow {
+export interface StallRow {
   id: string;
   event_id: string;
   code: string;
@@ -32,17 +38,25 @@ export interface SeatRow {
   price: number;
   status: "available" | "held" | "booked";
   hold_expires_at: string | null;
+  /** booth dimensions, e.g. "10 ft × 10 ft" */
+  size?: string | null;
+  /** floor / zone label, e.g. "T" or a hall zone (top, singles, …) */
+  zone?: string | null;
+  /** how many tables this unit contains (1..3) */
+  tables?: number | null;
 }
 
 export interface BookingRow {
   id: string;
   reference: string;
   event_id: string;
-  /** junction rows: booking_seats(seat:seat_id(...)) embed */
-  booking_seats?: { seat: Partial<SeatRow> | null }[] | null;
+  /** junction rows: booking_stalls(stall:stall_id(...)) embed */
+  booking_stalls?: { stall: Partial<StallRow> | null }[] | null;
   name: string;
   email: string | null;
   phone: string;
+  firm_name: string | null;
+  product: string | null;
   amount: number;
   status: BookingStatus;
   created_at: string;
@@ -56,11 +70,11 @@ export interface BookingRow {
   event?: Partial<EventRow> | null;
 }
 
-/** flatten the junction embed to the seats it points at (skip empties). */
-export function seatsOf(r: BookingRow): Partial<SeatRow>[] {
-  return (r.booking_seats ?? [])
-    .map((bs) => bs.seat)
-    .filter((s): s is Partial<SeatRow> => !!s)
+/** flatten the junction embed to the stalls it points at (skip empties). */
+export function stallsOf(r: BookingRow): Partial<StallRow>[] {
+  return (r.booking_stalls ?? [])
+    .map((bs) => bs.stall)
+    .filter((s): s is Partial<StallRow> => !!s)
     // stable, readable order for display
     .sort((a, b) => (a.code ?? "").localeCompare(b.code ?? ""));
 }
@@ -70,9 +84,7 @@ export function seatsOf(r: BookingRow): Partial<SeatRow>[] {
 const ms = (t: string | null | undefined): number | undefined =>
   t ? new Date(t).getTime() : undefined;
 
-export function toEventDoc(r: EventRow, seats: SeatRow[]): EventDoc {
-  const rows = [...new Set(seats.map((s) => s.row))].sort();
-  const cols = Math.max(0, ...seats.map((s) => Number(s.label.replace(/\D/g, ""))));
+export function toEventDoc(r: EventRow, stalls: StallRow[]): EventDoc {
   return {
     id: r.slug,
     code: r.code,
@@ -82,25 +94,29 @@ export function toEventDoc(r: EventRow, seats: SeatRow[]): EventDoc {
     time: r.time,
     venue: r.venue,
     city: r.city,
-    rows,
-    cols,
     upi: r.upi,
     payee: r.payee,
+    qrImage: qrPublicUrl(r.qr_image_path) ?? undefined,
+    stallPricing: r.stall_pricing ?? undefined,
+    floorPlan: r.floor_plan ?? undefined,
   };
 }
 
-export function toSeat(r: SeatRow): Seat {
+export function toStall(r: StallRow): Stall {
   return {
     id: r.code,
     row: r.row,
-    col: Number(r.label.replace(/\D/g, "")),
+    number: Number(r.label.replace(/\D/g, "")) || Number(r.code.replace(/\D/g, "")),
     label: r.label,
     price: r.price,
+    size: r.size ?? "10 ft × 10 ft",
+    zone: r.zone ?? undefined,
+    tables: r.tables ?? 1,
   };
 }
 
 /** A hold whose countdown ran out reads as free until the next sweep. */
-export function seatState(r: SeatRow, now = Date.now()): SeatState {
+export function stallState(r: StallRow, now = Date.now()): StallState {
   if (r.status === "booked") return "booked";
   if (r.status === "held") {
     if (r.hold_expires_at && new Date(r.hold_expires_at).getTime() < now) {
@@ -111,21 +127,23 @@ export function seatState(r: SeatRow, now = Date.now()): SeatState {
   return "available";
 }
 
-export function deriveStates(
-  rows: SeatRow[],
+export function deriveStallStates(
+  rows: StallRow[],
   now = Date.now(),
-): Record<string, SeatState> {
-  return Object.fromEntries(rows.map((r) => [r.code, seatState(r, now)]));
+): Record<string, StallState> {
+  return Object.fromEntries(rows.map((r) => [r.code, stallState(r, now)]));
 }
 
 export function toBooking(r: BookingRow): Booking {
   return {
     id: r.reference,
     eventId: r.event?.slug ?? "",
-    seatCodes: seatsOf(r).map((s) => s.code ?? ""),
+    stallCodes: stallsOf(r).map((s) => s.code ?? ""),
     name: r.name,
     email: r.email,
     phone: r.phone,
+    firmName: r.firm_name ?? undefined,
+    product: r.product ?? undefined,
     amount: r.amount,
     status: r.status,
     createdAt: ms(r.created_at) ?? 0,
@@ -139,25 +157,25 @@ export function toBooking(r: BookingRow): Booking {
   };
 }
 
-/** Seat + event labels lookup rows need for display. */
+/** Stall + event labels lookup rows need for display. */
 export interface LookupResult extends Booking {
-  seatLabel: string;
-  seatRow: string;
+  stallLabel: string;
+  stallRow: string;
   eventName: string;
   eventDate: string;
 }
 
 export function toLookupResult(r: BookingRow): LookupResult {
-  const seats = seatsOf(r);
-  const join = (pick: (s: Partial<SeatRow>) => string | undefined) =>
-    seats
+  const stalls = stallsOf(r);
+  const join = (pick: (s: Partial<StallRow>) => string | undefined) =>
+    stalls
       .map((s) => pick(s))
       .filter(Boolean)
       .join(", ");
   return {
     ...toBooking(r),
-    seatLabel: join((s) => s.label) || "—",
-    seatRow: join((s) => s.row) || "—",
+    stallLabel: join((s) => s.label) || "—",
+    stallRow: join((s) => s.row) || "—",
     eventName: r.event?.name ?? "—",
     eventDate: r.event?.date ?? "—",
   };

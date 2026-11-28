@@ -10,7 +10,7 @@ import {
 
 /* TanStack v9 is feature-based: declare only what this table uses.
    Search + status filtering are pre-filtered in page.tsx (haystack over
-   name/phone/email/ref/event/seats), so no filtering feature here. */
+   name/phone/email/ref/event/tables), so no filtering feature here. */
 export const features = tableFeatures({
   rowPaginationFeature,
   rowSortingFeature,

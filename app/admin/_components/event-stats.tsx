@@ -2,7 +2,7 @@
 
 import { CalendarDays, CheckCircle2, IndianRupee, LayoutGrid } from "lucide-react";
 import { StatCard } from "@/components/admin-chrome";
-import { seatState, type BookingRow, type EventRow, type SeatRow } from "@/lib/db";
+import { stallState, type BookingRow, type EventRow, type StallRow } from "@/lib/db";
 import { rupees } from "@/lib/format";
 
 export function EventStats({
@@ -11,7 +11,7 @@ export function EventStats({
   bookings,
 }: {
   events: EventRow[] | null;
-  seats: SeatRow[];
+  seats: StallRow[];
   bookings: BookingRow[];
 }) {
   return (
@@ -21,10 +21,10 @@ export function EventStats({
         label="Events"
         value={events === null ? "—" : String(events.length)}
       />
-      <StatCard icon={LayoutGrid} label="Seats" value={String(seats.length)} />
+      <StatCard icon={LayoutGrid} label="Tables" value={String(seats.length)} />
       <StatCard
         icon={CheckCircle2}
-        label="Free seats"
+        label="Free tables"
         value={
           events === null
             ? "—"
@@ -33,7 +33,7 @@ export function EventStats({
                   (sum, ev) =>
                     sum +
                     seats.filter(
-                      (s) => s.event_id === ev.id && seatState(s) === "available",
+                      (s) => s.event_id === ev.id && stallState(s) === "available",
                     ).length,
                   0,
                 ),

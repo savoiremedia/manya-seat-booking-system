@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-/** Server→client seat/booking change notifications over a public broadcast
+/** Server→client stall/booking change notifications over a public broadcast
  *  channel. The payload carries no data — subscribers re-fetch what they're
  *  allowed to see. Works for anonymous subscribers, unlike postgres_changes
  *  on this project (Realtime Authorization blocks anon, and `bookings` must
@@ -17,9 +17,9 @@ function service(): SupabaseClient {
 }
 
 /** Fire-and-forget: a failed broadcast must never fail the API call. */
-export async function broadcastSeatChange(eventId: string): Promise<void> {
+export async function broadcastStallChange(eventId: string): Promise<void> {
   try {
-    const ch = service().channel(`seats:${eventId}`, {
+    const ch = service().channel(`stalls:${eventId}`, {
       config: { broadcast: { ack: false } },
     });
     await ch.send({
@@ -29,7 +29,7 @@ export async function broadcastSeatChange(eventId: string): Promise<void> {
     });
     void service().removeChannel(ch);
   } catch {
-    /* the seat map also refreshes on load + expiry ticks */
+    /* the stall map also refreshes on load + expiry ticks */
   }
 }
 

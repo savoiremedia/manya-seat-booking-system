@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { rupees, shortTime } from "@/lib/format";
-import type { Booking, BookingStatus, EventDoc, Seat } from "@/lib/types";
+import type { Booking, BookingStatus, EventDoc, Stall } from "@/lib/types";
+import { OrganizerContact } from "@/components/organizer-contact";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const STEPS = [
-  { key: "held", n: "01", label: "Seats held" },
+  { key: "held", n: "01", label: "Tables held" },
   { key: "pending_review", n: "02", label: "Screenshot submitted" },
   { key: "approved", n: "03", label: "Admin verified" },
   { key: "receipt", n: "04", label: "Receipt issued" },
@@ -19,28 +20,28 @@ const COPY: Record<
   { title: string; body: string; tone: string }
 > = {
   held: {
-    title: "Seat waiting for your payment",
+    title: "Stall waiting for your payment",
     body: "Scan the QR, pay, and upload the screenshot. Your hold expires when the countdown ends.",
     tone: "text-wait",
   },
   pending_review: {
     title: "Screenshot received — under review",
-    body: "Our team is checking the payment now. The seats stay grey until they confirm it.",
+    body: "Our team is checking the payment now. The tables stay white until they confirm it.",
     tone: "text-wait",
   },
   approved: {
     title: "Payment confirmed — you're in",
-    body: "The seats are locked in and marked booked on the map. Your receipt is ready to view or print.",
+    body: "The tables are locked in and marked booked on the map. Your receipt is ready to view or print.",
     tone: "text-book",
   },
   rejected: {
     title: "We couldn't match that payment",
-    body: "The screenshot didn't match the amount or reference. The seats went back to the pool — try again if they're still free.",
+    body: "The screenshot didn't match the amount or reference. The tables went back to the pool — try again if they're still free.",
     tone: "text-alarm",
   },
   expired: {
     title: "This hold expired",
-    body: "The seats were released because the payment wasn't submitted in time. You can pick them again if they're free.",
+    body: "The tables were released because the payment wasn't submitted in time. You can pick them again if they're free.",
     tone: "text-alarm",
   },
 };
@@ -55,7 +56,7 @@ function stepIndex(status: BookingStatus): number {
 interface Payload {
   booking: Booking;
   event: EventDoc;
-  seats: Seat[];
+  stalls: Stall[];
 }
 
 function StatusInner() {
@@ -100,8 +101,9 @@ function StatusInner() {
 
   const booking = payload?.booking;
   const ev = payload?.event;
-  const seats = payload?.seats;
-  const seatLabel = (seats ?? []).map((s) => s.label).join(", ");
+  const stalls = payload?.stalls;
+  const stallLabel = (stalls ?? []).map((s) => s.label).join(", ");
+  const tableCount = (stalls ?? []).reduce((n, s) => n + s.tables, 0);
 
   if (missing && !payload) {
     return (
@@ -118,7 +120,7 @@ function StatusInner() {
     );
   }
 
-  if (!booking || !ev || !seats) {
+  if (!booking || !ev || !stalls) {
     return (
       <div className="mx-auto w-full max-w-4xl px-5 pt-10 pb-20 sm:px-8">
         <div
@@ -158,7 +160,7 @@ function StatusInner() {
       {/* Ticket summary — one rounded ledger card */}
       <dl className="mt-6 grid grid-cols-2 gap-x-8 gap-y-4 rounded-3xl  bg-surface px-5 py-5 shadow-lift sm:grid-cols-4">
         {[
-          [seats.length === 1 ? "Seat" : "Seats", seatLabel],
+          [tableCount === 1 ? "Table" : "Tables", stallLabel],
           ["Paid", rupees(booking.amount)],
           ["Status", booking.status.replace("_", " ")],
           ["Ref", booking.id.toUpperCase()],
@@ -242,7 +244,7 @@ function StatusInner() {
             href={`/events/${ev.id}`}
             className="label-mono rounded-full bg-ink px-5 py-3 text-paper transition-all duration-fast ease-ledger hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
           >
-            Pick your seats again →
+            Pick your tables again →
           </Link>
         )}
         <Link
@@ -252,6 +254,8 @@ function StatusInner() {
           All my bookings
         </Link>
       </div>
+
+      <OrganizerContact />
 
       <p className="mt-8 text-sm text-ink3">
         This page updates on its own — leave it open while we check.

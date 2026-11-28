@@ -99,11 +99,13 @@ export function Detail({
 
         <dl className="flex flex-col gap-2.5 text-sm">
           {[
-            ["Name", booking.name],
+            ["Exhibitor", booking.name],
+            ["Firm", booking.firmName ?? "—"],
+            ["Product", booking.product ?? "—"],
             ["Email", booking.email ?? "—"],
             ["Phone", booking.phone],
             ["Event", booking.eventName],
-            ["Seat", booking.seatLabel],
+            ["Table", booking.stallLabel],
             ["Expected", rupees(booking.amount)],
             ["Held", shortTime(booking.createdAt)],
           ].map(([k, v]) => (
@@ -153,7 +155,7 @@ export function Detail({
           {confirmReject ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-alarm bg-stamptint/50 px-4 py-2">
               <span className="text-sm text-alarm">
-                Reject and free seat {booking.seatLabel}?
+                Reject and free table {booking.stallLabel}?
               </span>
               <button
                 type="button"
@@ -186,12 +188,12 @@ export function Detail({
           {confirmDelete ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-alarm bg-stamptint/50 px-4 py-2">
               <span className="text-sm text-alarm">
-                ⚠ Delete this booking? The seats go back on sale immediately
+                ⚠ Delete this booking? The tables go back on sale immediately
                 and the receipt stops working. This can't be undone.
               </span>
               {booking.status === "approved" && (
                 <span className="text-sm text-alarm">
-                  This was a paid booking — the customer's seat will be
+                  This was a paid booking — the customer's table will be
                   released.
                 </span>
               )}
@@ -222,8 +224,8 @@ export function Detail({
           )}
         </div>
         <p className="mt-3 text-xs text-ink3">
-          Confirming marks the seat booked and emails the receipt. Rejecting
-          returns the seat to red and tells the customer why.
+          Confirming marks the table booked and emails the receipt. Rejecting
+          returns the table to blue and tells the customer why.
         </p>
       </div>
     </div>

@@ -19,14 +19,14 @@ const NAV: { label: string; items: readonly (readonly [string, string, LucideIco
     label: "Operate",
     items: [
       ["/admin", "Review queue", Inbox],
-      ["/admin/book", "Book seat", Ticket],
+      ["/admin/book", "Book table", Ticket],
     ],
   },
   {
     label: "Catalog",
     items: [
       ["/admin/events", "Events", CalendarDays],
-      ["/admin/seats", "Seat chart", LayoutGrid],
+      ["/admin/seats", "Stall chart", LayoutGrid],
     ],
   },
   {

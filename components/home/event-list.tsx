@@ -1,35 +1,21 @@
-"use client";
-
-import { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { Calendar, MapPin, Navigation, Ticket } from "lucide-react";
 import type { EventDoc } from "@/lib/types";
 
-
-const COVERS: Record<string, { src: string; alt: string }> = {
-  JZ: {
-    src: "/events/jazz-under-the-dome.jpg",
-    alt: "Jazz band performing on an outdoor stage at night in front of a crowd and illuminated historic buildings",
-  },
-  FS: {
-    src: "/events/founders-summit.jpg",
-    alt: "Keynote speaker mid-talk on a conference stage at a tech summit",
-  },
-};
-
-const GLASS = {
-  background:
-    "linear-gradient(105deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.14) 45%, rgba(255,255,255,0.32) 100%)",
-  backdropFilter: "blur(8px) saturate(1.5)",
-  WebkitBackdropFilter: "blur(8px) saturate(1.5)",
-} as const;
+const COVERS: Record<string, { src: string; alt: string; directionUrl: string }> =
+  {
+    KE: {
+      src: "/events/event-1.webp",
+      alt: "Kalyan Exhibition venue",
+      directionUrl: "https://maps.app.goo.gl/JcjwTGNFWDaTJZn69",
+    },
+    RA: {
+      src: "/events/event-2.webp",
+      alt: "Regency Antillia Exhibition venue",
+      directionUrl: "https://maps.app.goo.gl/uCK1BmtBjkNSXifW6",
+    },
+  };
 
 function EventCard({
   ev,
@@ -37,118 +23,101 @@ function EventCard({
   total,
   minPrice,
   cover,
-  index,
 }: {
   ev: EventDoc;
   free: number;
   total: number;
   minPrice: number;
-  cover?: { src: string; alt: string };
-  index: number;
+  cover?: { src: string; alt: string; directionUrl: string };
 }) {
-  const reduce = useReducedMotion();
-  const liRef = useRef<HTMLLIElement | null>(null);
-
-  // Shutters start opening when the card top reaches the middle of the
-  // viewport and finish near the top — later and slower than before.
-  const { scrollYProgress } = useScroll({
-    target: liRef,
-    offset: ["start 0.5", "start 0.15"],
-  });
-  // spring-smoothed so the width glides even on fast wheel flicks
-  const smooth = useSpring(scrollYProgress, { stiffness: 55, damping: 18 });
-  const leftW = useTransform(smooth, [0, 0.85], ["50%", "0%"]);
-  const rightW = useTransform(smooth, [0.1, 1], ["50%", "0%"]);
+ 
 
   return (
-    <li ref={liRef}>
-      <Link
-        href={`/events/${ev.id}`}
-        className="group relative block h-[72vh] min-h-[500px] overflow-hidden duration-fast  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-      >
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md">
+      {/* Cover image */}
+      <div className="relative h-48 sm:h-64 w-full bg-slate-100">
         {cover ? (
           <Image
             src={cover.src}
             alt={cover.alt}
             fill
-            priority={index === 0}
             sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover object-[center_20%] transition-all duration-300  group-hover:scale-[1.04] motion-reduce:transform-none"
+            className="object-cover"
           />
         ) : (
-          <div aria-hidden className="absolute inset-0 bg-ink" />
+          <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-400">
+            <Ticket className="size-12" />
+          </div>
         )}
-        {/* ink scrim for type legibility */}
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-linear-to-t from-ink/95 via-ink/35 to-ink/5 transition-opacity duration-300 group-hover:from-ink"
-        />
-        {/* vertical ticket stub edge label */}
-        <span
-          aria-hidden
-          className="label-mono absolute right-5 top-6 hidden text-paper/60 [writing-mode:vertical-rl] xl:block"
-        >
-          ADMIT ONE — {ev.code}
-        </span>
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 rounded-full bg-white/95 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-semibold text-slate-800 shadow-xs backdrop-blur-xs">
+          {ev.code}
+        </div>
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 rounded-full bg-emerald-50 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-semibold text-emerald-700 border border-emerald-200 shadow-xs">
+          {free > 0 ? `${free} of ${total} tables available` : "Sold Out"}
+        </div>
+      </div>
 
-        <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
-          <div className="flex items-start justify-between gap-4">
-            <span
-              aria-hidden
-              className="font-heading text-6xl leading-none text-paper/25 transition-colors duration-slow group-hover:text-paper/40 sm:text-7xl xl:mr-16"
-            >
-              {String(index + 1).padStart(2, "0")}
+      {/* Card Content */}
+      <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-medium text-slate-500">
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="size-3.5 shrink-0" />
+              <span>
+                {ev.date} · {ev.time}
+              </span>
+            </span>
+            <span className="hidden sm:inline">•</span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3.5 shrink-0" />
+              <span>
+                {ev.venue}, {ev.city}
+              </span>
             </span>
           </div>
 
-          <div>
-            <p className="label-mono text-paper/75">
-              {ev.date} · {ev.venue}, {ev.city}
-            </p>
-            <h3 className="mt-2 font-heading text-[clamp(2.25rem,4.6vw,4rem)] uppercase leading-[0.95] tracking-[-0.02em] text-paper">
-              {ev.name}
-            </h3>
-            <p className="mt-3 max-w-md text-sm text-paper/85 sm:text-base">
-              {ev.tagline}
-            </p>
+          <h3 className="mt-2.5 sm:mt-3 text-lg sm:text-2xl font-bold tracking-tight text-slate-900">
+            {ev.name}
+          </h3>
 
-            {/* ticket perforation */}
-            <div className="mt-5 flex items-end justify-between gap-4 border-t border-dashed border-paper/40 pt-4">
-              <div>
-                <p className="label-mono text-paper/60">From</p>
-                <p className="tabular mt-1 font-heading text-2xl text-paper sm:text-3xl">
-                  ₹{minPrice.toLocaleString("en-IN")}
-                </p>
-                <p className="label-mono tabular mt-1 text-paper/75">
-                  {free}/{total} seats free · {ev.time}
-                </p>
-              </div>
-              <span
-                aria-hidden
-                className="label-mono rounded-full shrink-0 border border-paper/50 px-4 py-2.5 text-paper transition-all duration-fast group-hover:border-paper group-hover:bg-paper group-hover:text-ink"
-              >
-                Book Your Seat
-              </span>
-            </div>
-          </div>
+          <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed">
+            {ev.tagline}
+          </p>
         </div>
 
-        {!reduce && (
-          <>
-            <motion.div
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 left-0 z-10  border-r border-white/40"
-              style={{ ...GLASS, width: leftW }}
-            />
-            <motion.div
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-0 z-10  border-l border-white/40"
-              style={{ ...GLASS, width: rightW }}
-            />
-          </>
-        )}
-      </Link>
-    </li>
+        {/* Pricing & CTA */}
+        <div className="mt-5 sm:mt-6 border-t border-slate-100 pt-3.5 sm:pt-4">
+          <div className="flex items-baseline justify-between">
+            <p className="text-[11px] sm:text-xs text-slate-500 font-medium">
+              Starting from
+            </p>
+            <p className="text-xl sm:text-2xl font-bold text-slate-900">
+              ₹{minPrice.toLocaleString("en-IN")}
+            </p>
+          </div>
+
+          <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
+            <a
+              href={cover?.directionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Get directions to ${ev.venue}, ${ev.city}`}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              <Navigation className="size-4 shrink-0" />
+              Get directions
+            </a>
+
+            <Link
+              href={`/events/${ev.id}`}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              Book Stall
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -157,78 +126,48 @@ export function EventList({
 }: {
   items: { ev: EventDoc; free: number; total: number; minPrice: number }[];
 }) {
-  const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  const { scrollYProgress: domeProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start 0.65", "start 0"],
-  });
-
-  const { scrollYProgress: pastProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start 0.5", "end start"],
-  });
-
-  // pronounced dome → flat; the number inside the string interpolates
-  const domeRadius = useTransform(domeProgress, [0, 1], ["50% 220px", "50% 0px"]);
-  // same treatment as the hero h1: only the vw term scrubs (8.5 → 4)
-  const headingSize = useTransform(pastProgress, (p) =>
-    `clamp(2.75rem, ${(8.5 - 4.5 * p).toFixed(3)}vw, 10rem)`,
-  );
-
   return (
-    <div style={{ background: "#3c3735" }}>
-        {/* dome backdrop: continues the hero's ink so the arc corners read as
-            the light dome rising over the dark poster, not cut-out notches */}
-        <motion.section
-          ref={sectionRef}
-          id="events"
-          className="relative overflow-hidden py-16 sm:py-24"
-          style={{
-            background:
-              "radial-gradient(118% 55% at 50% 30%, rgba(190,124,108,0.52) 0%, rgba(190,124,108,0.22) 36%, rgba(190,124,108,0) 68%)," +
-              "linear-gradient(180deg, #ece6d7 0%, #e9dcc6 45%, #e2c9ac 72%, #d9b094 100%)",
-            borderTopLeftRadius: reduce ? "50% 220px" : domeRadius,
-            borderTopRightRadius: reduce ? "50% 220px" : domeRadius,
-          }}
-        >
-        
-
-          <div className="relative mx-auto text-center">
-            <motion.h1
-              className="text-[clamp(2.75rem,8.5vw,10rem)] leading-[1.05] tracking-[-0.01em] uppercase"
-              style={reduce ? undefined : { fontSize: headingSize }}
-            >
-              Secure Your Passage
-            </motion.h1>
+    <section id="events" className="py-12 sm:py-20 bg-slate-50">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 border-b border-slate-200 pb-4 sm:pb-6">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              On Sale Now
+            </p>
+            <h2 className="mt-1 text-xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Upcoming Events
+            </h2>
           </div>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Select an event to book your exhibition stall
+          </p>
+        </div>
 
-          {items.length === 0 ? (
-            <div className="relative mt-12 border-y border-ink px-6 py-16 text-center">
-              <p className="font-heading text-2xl">No events on sale right now.</p>
-              <p className="mt-2 text-ink2">
-                New dates get posted here the moment they open.
-              </p>
-            </div>
-          ) : (
-            <>
-              <ul className="relative mt-12 grid gap-6 md:grid-cols-2 lg:gap-8">
-                {items.map(({ ev, free, total, minPrice }, i) => (
-                  <EventCard
-                    key={ev.id}
-                    ev={ev}
-                    free={free}
-                    total={total}
-                    minPrice={minPrice}
-                    cover={COVERS[ev.code]}
-                    index={i}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-        </motion.section>
+        {items.length === 0 ? (
+          <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+            <Ticket className="mx-auto size-10 text-slate-400" />
+            <h3 className="mt-3 text-lg font-semibold text-slate-900">
+              No events scheduled right now
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              New dates and venues will appear here as soon as tickets open.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-8 md:grid-cols-2">
+            {items.map((item) => (
+              <EventCard
+                key={item.ev.id}
+                ev={item.ev}
+                free={item.free}
+                total={item.total}
+                minPrice={item.minPrice}
+                cover={COVERS[item.ev.code]}
+              />
+            ))}
+          </div>
+        )}
       </div>
+    </section>
   );
 }

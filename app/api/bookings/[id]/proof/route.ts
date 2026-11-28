@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase/server";
-import { broadcastAdminQueue, broadcastSeatChange } from "@/lib/supabase/broadcast";
+import { broadcastAdminQueue, broadcastStallChange } from "@/lib/supabase/broadcast";
 
 const BUCKET = "payment_screen_shot";
 const MAX_BYTES = 2 * 1024 * 1024; // bucket policy: 2 MB
@@ -58,7 +58,7 @@ export async function POST(req: Request, { params }: Params) {
     return NextResponse.json({ error: error.message || "submit_failed" }, { status: 409 });
   }
 
-  await broadcastSeatChange(booking.event_id as string);
+  await broadcastStallChange(booking.event_id as string);
   await broadcastAdminQueue();
 
   return NextResponse.json({ ok: true });

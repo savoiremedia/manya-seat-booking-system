@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
 import { browser } from "@/lib/supabase/client";
-import type { BookingRow, EventRow, SeatRow } from "@/lib/db";
+import type { BookingRow, EventRow, StallRow } from "@/lib/db";
 import { EventStats } from "../_components/event-stats";
 import { EventList } from "../_components/event-list";
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<EventRow[] | null>(null);
-  const [seats, setSeats] = useState<SeatRow[]>([]);
+  const [seats, setSeats] = useState<StallRow[]>([]);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [failed, setFailed] = useState(false);
 
@@ -17,7 +17,7 @@ export default function AdminEventsPage() {
     let stop = false;
     Promise.all([
       browser().from("event").select("*").order("id"),
-      browser().from("seats").select("id, code, row, label, price, status, hold_expires_at, event_id"),
+      browser().from("stalls").select("id, code, row, label, price, status, hold_expires_at, event_id"),
       browser().from("bookings").select("status, amount, event:event_id(slug)"),
     ])
       .then(([evs, sts, bks]) => {
@@ -27,7 +27,7 @@ export default function AdminEventsPage() {
           return;
         }
         setEvents(evs.data as unknown as EventRow[]);
-        setSeats((sts.data as unknown as SeatRow[]) ?? []);
+        setSeats((sts.data as unknown as StallRow[]) ?? []);
         setBookings(bks.data as unknown as BookingRow[]);
       })
       .catch(() => {
@@ -41,7 +41,7 @@ export default function AdminEventsPage() {
   return (
     <AdminChrome
       title="Events"
-      subtitle="Prices are per seat and set at creation — change them in the event seed."
+      subtitle="Bundle prices (1 / 2 / 3 tables) live on each event — change them in event.stall_pricing."
     >
       <EventStats events={events} seats={seats} bookings={bookings} />
 

@@ -33,7 +33,7 @@ export function BookedPanel({
           onClick={onReset}
           className="label-mono rounded-full border border-rule2 px-5 py-3 text-ink2 transition-colors duration-fast hover:border-ink hover:text-ink"
         >
-          Book another seat
+          Book another table
         </button>
       </div>
     </div>

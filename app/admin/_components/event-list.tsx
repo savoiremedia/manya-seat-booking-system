@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { seatState, type BookingRow, type EventRow, type SeatRow } from "@/lib/db";
+import { stallState, type BookingRow, type EventRow, type StallRow } from "@/lib/db";
 import { rupees } from "@/lib/format";
 import Link from "next/link";
 
@@ -18,7 +18,7 @@ export function EventList({
   bookings,
 }: {
   events: EventRow[];
-  seats: SeatRow[];
+  seats: StallRow[];
   bookings: BookingRow[];
 }) {
   return (
@@ -33,7 +33,7 @@ export function EventList({
           (b) => b.event?.slug === ev.slug && b.status === "pending_review",
         ).length;
         const free = evSeats.filter(
-          (s) => seatState(s) === "available",
+          (s) => stallState(s) === "available",
         ).length;
         const revenue = bookings
           .filter(
@@ -79,7 +79,7 @@ export function EventList({
 
               <dl className="mb-4 mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3 border-t border-border pt-3">
                 {[
-                  ["Seats", String(evSeats.length)],
+                  ["Tables", String(evSeats.length)],
                   ["Free", String(free)],
                   ["Confirmed", String(confirmed)],
                   ["Waiting", String(waiting)],
@@ -104,7 +104,7 @@ export function EventList({
                 href={`/admin/seats?event=${ev.slug}`}
                 className="label-mono justify-between bg-accent w-full mt-auto inline-flex items-center gap-1.5 self-start rounded-full   px-4 py-2 text-[#374151] transition-colors duration-fast hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
-                Open seat chart
+                Open stall chart
                 <ArrowRight size={14} strokeWidth={2} aria-hidden />
               </Link>
             </div>

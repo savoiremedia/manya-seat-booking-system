@@ -1,49 +1,71 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase/server";
-import { broadcastSeatChange } from "@/lib/supabase/broadcast";
+import { broadcastStallChange } from "@/lib/supabase/broadcast";
 
-const MAX_SEATS = 5;
-
-/** Create one 15-minute hold for 1..5 seats — all-or-nothing (atomic). */
+/** Create one 15-minute hold for any number of tables — all-or-nothing (atomic).
+ *  The amount is the sum of the selected units' prices. */
 export async function POST(req: Request) {
-  let body: { eventSlug?: string; seatCodes?: string[] };
+  let body: {
+    eventSlug?: string;
+    stallCodes?: string[];
+    name?: string;
+    email?: string;
+    phone?: string;
+    firmName?: string;
+    product?: string;
+  };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "bad_json" }, { status: 400 });
   }
   const { eventSlug } = body;
-  const seatCodes = Array.isArray(body.seatCodes)
-    ? [...new Set(body.seatCodes.map((c) => String(c).trim()).filter(Boolean))]
+  const stallCodes = Array.isArray(body.stallCodes)
+    ? [...new Set(body.stallCodes.map((c) => String(c).trim()).filter(Boolean))]
     : [];
-  if (!eventSlug || seatCodes.length === 0) {
+  if (!eventSlug || stallCodes.length === 0) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
-  if (seatCodes.length > MAX_SEATS) {
-    return NextResponse.json({ error: "too_many_seats", max: MAX_SEATS }, { status: 400 });
+
+  const name = body.name?.trim() ?? "";
+  const email = body.email?.trim() ?? "";
+  const phone = (body.phone?.trim() ?? "").replace(/\D/g, "");
+  const firmName = body.firmName?.trim() ?? "";
+  const product = body.product?.trim() ?? "";
+
+  if (
+    !name ||
+    !firmName ||
+    !product ||
+    (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+    phone.length < 10
+  ) {
+    return NextResponse.json({ error: "invalid_details" }, { status: 400 });
   }
 
-  const { data, error } = await db().rpc("hold_seats", {
+  const { data, error } = await db().rpc("hold_stalls", {
     p_event_slug: eventSlug,
-    p_seat_codes: seatCodes,
-    p_name: "",
-    p_email: "",
-    p_phone: "",
+    p_stall_codes: stallCodes,
+    p_name: name,
+    p_email: email,
+    p_phone: phone,
+    p_firm_name: firmName,
+    p_product: product,
   });
 
   if (error) {
     const msg = error.message ?? "";
-    if (msg.includes("too_many_seats")) {
-      return NextResponse.json({ error: "too_many_seats", max: MAX_SEATS }, { status: 400 });
-    }
-    if (msg.includes("seat_unavailable")) {
+    if (msg.includes("stall_unavailable")) {
       return NextResponse.json(
-        { error: "seat_unavailable", seats: (error.details ?? "").split(",").filter(Boolean) },
+        {
+          error: "stall_unavailable",
+          stalls: (error.details ?? "").split(",").filter(Boolean),
+        },
         { status: 409 },
       );
     }
-    if (msg.includes("seat_not_found")) {
-      return NextResponse.json({ error: "seat_not_found" }, { status: 409 });
+    if (msg.includes("stall_not_found")) {
+      return NextResponse.json({ error: "stall_not_found" }, { status: 409 });
     }
     return NextResponse.json({ error: msg || "hold_failed" }, { status: 500 });
   }
@@ -54,7 +76,7 @@ export async function POST(req: Request) {
     amount: number;
     event_id: string;
   };
-  await broadcastSeatChange(row.event_id);
+  await broadcastStallChange(row.event_id);
   return NextResponse.json({
     reference: row.reference,
     expiresAt: new Date(row.expires_at).getTime(),

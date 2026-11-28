@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { browser } from "@/lib/supabase/client";
-import { toBooking, seatsOf, type BookingRow } from "@/lib/db";
+import { toBooking, stallsOf, type BookingRow } from "@/lib/db";
 import type { Booking } from "@/lib/types";
 
 const QUEUE_SELECT =
-  "*, event:event_id(name), booking_seats(seat:seat_id(label))";
+  "*, event:event_id(name), booking_stalls(stall:stall_id(label))";
 
 export interface QueueRow extends Booking {
-  seatLabel: string;
+  stallLabel: string;
   eventName: string;
 }
 
@@ -31,8 +31,8 @@ export function useQueue() {
     setRows(
       (data as unknown as BookingRow[]).map((r) => ({
         ...toBooking(r),
-        seatLabel:
-          seatsOf(r)
+        stallLabel:
+          stallsOf(r)
             .map((s) => s.label)
             .filter(Boolean)
             .join(", ") || "—",

@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { Legend } from "@/components/seat-map";
 import type { EventRow } from "@/lib/db";
-import type { SeatState } from "@/lib/types";
+import type { StallState } from "@/lib/types";
+import { StallLegend } from "./seat-grid";
 
-/* One-line counter-sale toolbar: live seat status on the left, the
-   n/5 seats counter + event dropdown on the right. Replaces the stacked
+/* One-line counter-sale toolbar: live stall status on the left, the
+   tables counter + event dropdown on the right. Replaces the stacked
    numbered section headers and the big event cards. */
 export function SaleToolbar({
   events,
@@ -18,18 +18,18 @@ export function SaleToolbar({
   events: EventRow[];
   eventSlug: string;
   onPick: (slug: string) => void;
-  counts: Record<SeatState, number>;
+  counts: Record<StallState, number>;
   selectedCount: number;
 }) {
   return (
     <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      {/* seat status — left */}
-      <Legend counts={counts} />
+      {/* stall status — left */}
+      <StallLegend counts={counts} />
 
       {/* selected count + event dropdown — right */}
       <div className="flex flex-wrap items-center gap-3">
         <span className="label-mono tabular text-muted-foreground" aria-live="polite">
-          {selectedCount}/5 seats
+          {selectedCount} tables booked
         </span>
         <span className="relative inline-flex items-center">
           <select

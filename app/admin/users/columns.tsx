@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { rupees, shortTime } from "@/lib/format";
-import { seatsOf, type BookingRow } from "@/lib/db";
+import { stallsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 import type { DataTableFeatures } from "./data-table-features";
 
@@ -93,19 +93,19 @@ export function createColumns({
     }),
     columnHelper.display({
       id: "event",
-      header: "Event · Seat",
+      header: "Event · Table",
       enableSorting: false,
       cell: ({ row }) => {
         const b = row.original;
-        const seats = seatsOf(b)
+        const tables = stallsOf(b)
           .map((s) => s.code)
           .filter(Boolean)
           .join(", ");
         return (
           <div className="min-w-40">
             <p>{b.event?.name ?? "—"}</p>
-            {seats && (
-              <p className="label-mono mt-1 text-muted-foreground">{seats}</p>
+            {tables && (
+              <p className="label-mono mt-1 text-muted-foreground">{tables}</p>
             )}
           </div>
         );
