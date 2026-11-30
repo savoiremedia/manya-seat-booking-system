@@ -216,7 +216,6 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
       [...cur, stall].sort((a, b) => a.id.localeCompare(b.id)),
     );
     setActiveStall(stall);
-    setPopupOpen(true);
     setNotice(null);
     setErrors({});
   }
@@ -611,19 +610,6 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     {rupees(holdAmount)}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  disabled={picked.length === 0}
-                  onClick={() => setPopupOpen(true)}
-                  className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-                >
-                  {picked.length === 0
-                    ? "Select tables to continue"
-                    : `Book Now · ${rupees(holdAmount)} →`}
-                </button>
-                <p className="mt-2 text-center text-xs text-slate-500">
-                  Tables held for 15 minutes once you proceed
-                </p>
               </div>
             </div>
           </aside>
@@ -686,28 +672,17 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
         </section>
       </div>
 
-      {/* ——— mobile sticky bar ——— */}
+      {/* ——— floating book button — opens the popup only when clicked ——— */}
       {picked.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-xl backdrop-blur-md sm:inset-x-4 sm:bottom-4 sm:rounded-2xl sm:border lg:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-slate-900">
-                {pickedTables}{" "}
-                {pickedTables === 1 ? "table" : "tables"} selected
-              </p>
-              <p className="mt-0.5 truncate text-sm font-bold text-indigo-600">
-                {pickedLabels} · {rupees(holdAmount)}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPopupOpen(true)}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 active:translate-y-px"
-            >
-              Book {rupees(holdAmount)} →
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setPopupOpen(true)}
+          aria-label={`Book ${pickedLabels} · ${rupees(holdAmount)}`}
+          className="fixed bottom-6 right-6 z-40 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-xl transition-colors hover:bg-indigo-700 active:translate-y-px sm:px-6 sm:py-3.5"
+        >
+          Book {pickedTables}{" "}
+          {pickedTables === 1 ? "table" : "tables"} · {rupees(holdAmount)} →
+        </button>
       )}
 
       {/* ——— booking popup ——— */}
