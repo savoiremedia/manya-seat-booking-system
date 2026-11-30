@@ -853,14 +853,11 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
         </div>
       )}
 
-      {/* one-time "Pinch to zoom" hint (small screens only) */}
+      {/* "use hand to zoom seat layout" hint below the layout (small screens only) */}
       {narrow && hint && !lens && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-slate-900/75 px-3 py-1.5 text-[11px] font-medium text-white shadow"
-        >
-          Pinch to zoom
-        </div>
+        <p className="block md:hidden mt-2 text-center text-[11px] text-slate-400">
+          use hand to zoom seat layout
+        </p>
       )}
     </div>
   );
