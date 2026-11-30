@@ -458,7 +458,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 <button
                   type="button"
                   onClick={() => setOutsideOpen((v) => !v)}
-                  className="shrink-0 inline-flex items-center gap-2 text-[11px] italic font-bold text-slate-600 transition-colors hover:bg-slate-100 sm:text-xs"
+                  className="shrink-0 inline-flex items-center gap-2 text-[11px] italic font-bold text-slate-600 cursor-pointer sm:text-xs"
                 >
                   {outsideOpen ? "See Seat Layout" : "See Outside Area"}{" "}
                   <Repeat size={12} />
