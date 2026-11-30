@@ -14,7 +14,9 @@ import { useStallRows } from "@/lib/realtime";
 import type { EventBundle } from "@/lib/catalog";
 import type { Stall, StallState } from "@/lib/types";
 
-type Errors = Partial<Record<"name" | "firmName" | "product" | "email" | "phone", string>>;
+type Errors = Partial<
+  Record<"name" | "firmName" | "product" | "email" | "phone", string>
+>;
 
 function Countdown({
   expiresAt,
@@ -72,7 +74,10 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-semibold text-slate-700">
+      <label
+        htmlFor={id}
+        className="block text-xs font-semibold text-slate-700"
+      >
         {label}
         {optional && (
           <span className="ml-1 font-normal text-slate-400">(optional)</span>
@@ -155,9 +160,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
       pending: 0,
       booked: 0,
     };
-    stalls.forEach(
-      (s) => (c[liveStates[s.id] ?? "available"] += 1),
-    );
+    stalls.forEach((s) => (c[liveStates[s.id] ?? "available"] += 1));
     return c;
   }, [stalls, liveStates]);
 
@@ -316,9 +319,9 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     event.preventDefault();
     const e = validate();
     setErrors(e);
-    const first = (["name", "firmName", "product", "phone", "email"] as const).find(
-      (k) => e[k],
-    );
+    const first = (
+      ["name", "firmName", "product", "phone", "email"] as const
+    ).find((k) => e[k]);
     if (first) {
       document.getElementById(`f-${first}`)?.focus();
       return;
@@ -418,18 +421,19 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
             </h2>
             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
               <p>
-                Table arrangement: single table – straight setup; 2 tables – L-shape
-                setup; 3 tables – L-shape setup. Table size: 4 ft × 2 ft each.
+                Table arrangement: single table – straight setup; 2 tables –
+                L-shape setup; 3 tables – L-shape setup. Table size: 4 ft × 2 ft
+                each.
               </p>
               <p>
-                Stall space &amp; dimensions: Single Table Stall – 4 ft × 6 ft; 2
-                Tables Stall – 6 ft × 6 ft; 3 Tables Stall – 10 ft × 6 ft. Each stall
-                includes tables, covers and 2 chairs per stall.
+                Stall space &amp; dimensions: Single Table Stall – 4 ft × 6 ft;
+                2 Tables Stall – 6 ft × 6 ft; 3 Tables Stall – 10 ft × 6 ft.
+                Each stall includes tables, covers and 2 chairs per stall.
               </p>
               <p>
-                Display setup: exhibitors may bring racks and display stands within
-                allotted stall dimensions, provided they do not obstruct neighbouring
-                stalls or walkways.
+                Display setup: exhibitors may bring racks and display stands
+                within allotted stall dimensions, provided they do not obstruct
+                neighbouring stalls or walkways.
               </p>
             </div>
           </section>
@@ -449,14 +453,15 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   <p className="text-sm font-bold text-slate-900 sm:text-base">
                     Exhibition Floor Plan
                   </p>
-                
+                  
                 </div>
                 <button
                   type="button"
                   onClick={() => setOutsideOpen((v) => !v)}
                   className="shrink-0 inline-flex items-center gap-2 text-[11px] italic font-bold text-slate-600 transition-colors hover:bg-slate-100 sm:text-xs"
                 >
-                 {outsideOpen ? "See Seat Layout" : "See Outside Area"}  <Repeat size={12}/>
+                  {outsideOpen ? "See Seat Layout" : "See Outside Area"}{" "}
+                  <Repeat size={12} />
                 </button>
               </div>
 
@@ -473,6 +478,8 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                 )}
               </div>
 
+
+
               {notice && !popupOpen && (
                 <p className="mx-4 mb-4 rounded-lg border-l-4 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-700 sm:mx-6">
                   {notice}
@@ -487,9 +494,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                       key={s.id}
                       type="button"
                       onClick={() =>
-                        setPicked((cur) =>
-                          cur.filter((p) => p.id !== s.id)
-                        )
+                        setPicked((cur) => cur.filter((p) => p.id !== s.id))
                       }
                       aria-label={`Remove ${s.label}`}
                       className="flex shrink-0 items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:border-indigo-400"
@@ -577,9 +582,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                         <button
                           type="button"
                           onClick={() =>
-                            setPicked((cur) =>
-                              cur.filter((p) => p.id !== s.id),
-                            )
+                            setPicked((cur) => cur.filter((p) => p.id !== s.id))
                           }
                           aria-label={`Remove ${s.label}`}
                           className="flex w-full items-center justify-between py-2 text-xs font-medium text-slate-800 transition-colors hover:text-red-600"
@@ -623,35 +626,37 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
           <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1 text-sm leading-relaxed text-slate-600">
             <ol className="list-decimal space-y-1 pl-4">
               <li>
-                Pre-Shoot Requirement: a pre-shoot is compulsory for all exhibitors.
-                Exhibitors who fail to attend or complete the pre-shoot will be
-                charged an additional fee of ₹2,000. This charge is mandatory, with
-                no exceptions.
+                Pre-Shoot Requirement: a pre-shoot is compulsory for all
+                exhibitors. Exhibitors who fail to attend or complete the
+                pre-shoot will be charged an additional fee of ₹2,000. This
+                charge is mandatory, with no exceptions.
               </li>
               <li>
-                Advance Payment &amp; Cancellation Policy: once the advance payment
-                has been made, the stall booking is considered confirmed. If an
-                exhibitor cancels after making the advance payment, the amount paid
-                will be strictly non-refundable.
+                Advance Payment &amp; Cancellation Policy: once the advance
+                payment has been made, the stall booking is considered
+                confirmed. If an exhibitor cancels after making the advance
+                payment, the amount paid will be strictly non-refundable.
               </li>
               <li>
-                Balance Payment Deadline: the remaining balance must be cleared at
-                least 7 days before the commencement of the exhibition. If not
-                received in time, the booking will be released, the stall made
-                available to another exhibitor, and the advance will remain strictly
-                non-refundable.
+                Balance Payment Deadline: the remaining balance must be cleared
+                at least 7 days before the commencement of the exhibition. If
+                not received in time, the booking will be released, the stall
+                made available to another exhibitor, and the advance will remain
+                strictly non-refundable.
               </li>
               <li>
-                Stall Setup &amp; Electricity Requirements: exhibitors must complete
-                setup within designated timings. Electricians or lighting technicians
-                must be arranged at the exhibitor&apos;s own expense. All lighting and
-                electrical work must be completed one day before the exhibition; none
-                is permitted during exhibition hours.
+                Stall Setup &amp; Electricity Requirements: exhibitors must
+                complete setup within designated timings. Electricians or
+                lighting technicians must be arranged at the exhibitor&apos;s
+                own expense. All lighting and electrical work must be completed
+                one day before the exhibition; none is permitted during
+                exhibition hours.
               </li>
               <li>
-                Stall Layout &amp; Allocation: the stall layout is subject to change.
-                Manya Exhibitions reserves the right to make modifications and
-                requests cooperation from exhibitors regarding changes.
+                Stall Layout &amp; Allocation: the stall layout is subject to
+                change. Manya Exhibitions reserves the right to make
+                modifications and requests cooperation from exhibitors regarding
+                changes.
               </li>
               <li>
                 Acceptance of Terms: by confirming the booking and making the
@@ -663,7 +668,9 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
               Manya Exhibitions reserves the right to enforce these policies
               strictly.
             </p>
-            <p className="text-slate-600">Thank you for choosing Manya Exhibitions.</p>
+            <p className="text-slate-600">
+              Thank you for choosing Manya Exhibitions.
+            </p>
           </div>
         </section>
       </div>
@@ -676,8 +683,8 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
           aria-label={`Book ${pickedLabels} · ${rupees(holdAmount)}`}
           className="fixed bottom-6 right-6 z-40 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-xl transition-colors hover:bg-indigo-700 active:translate-y-px sm:px-6 sm:py-3.5"
         >
-          Book {pickedTables}{" "}
-          {pickedTables === 1 ? "table" : "tables"} · {rupees(holdAmount)} →
+          Book {pickedTables} {pickedTables === 1 ? "table" : "tables"} ·{" "}
+          {rupees(holdAmount)} →
         </button>
       )}
 
@@ -718,7 +725,6 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
 
             <form onSubmit={submit} noValidate className="p-6">
               {/* stall info */}
-           
 
               {/* table picker */}
               <fieldset className="mb-4">
@@ -751,7 +757,8 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                                 : "border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-400"
                         }`}
                       >
-                        {s.label} · {s.tables} {s.tables > 1 ? "tables" : "table"} ·{" "}
+                        {s.label} · {s.tables}{" "}
+                        {s.tables > 1 ? "tables" : "table"} ·{" "}
                         {unitSizeLabel(s.tables)}
                         {on ? " ✓" : ""}
                       </button>
@@ -819,16 +826,23 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label htmlFor="f-paymentMode" className="block text-xs font-semibold text-slate-700">
+                  <label
+                    htmlFor="f-paymentMode"
+                    className="block text-xs font-semibold text-slate-700"
+                  >
                     Payment Mode
                   </label>
                   <select
                     id="f-paymentMode"
                     value={paymentMode}
-                    onChange={(e) => setPaymentMode(e.target.value as "advance" | "full")}
+                    onChange={(e) =>
+                      setPaymentMode(e.target.value as "advance" | "full")
+                    }
                     className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-base outline-none transition-colors focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   >
-                    <option value="full">Full Payment · ₹{total.toLocaleString("en-IN")}</option>
+                    <option value="full">
+                      Full Payment · ₹{total.toLocaleString("en-IN")}
+                    </option>
                     <option value="advance">Advance Payment · ₹3,000</option>
                   </select>
                   <p className="mt-0.5 text-[11px] text-slate-500">
