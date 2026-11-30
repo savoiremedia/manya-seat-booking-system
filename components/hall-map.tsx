@@ -107,7 +107,7 @@ const G = 7;
 const GUTTER = 68;
 /** Width of a 14-item row (top / mid-lower) as a CSS calc on --u / --g. */
 const ROW14 = "calc(14 * var(--u) + 13 * var(--g) * var(--gx))";
-/** Split between the two Pathway arrows = width of the Till Room slot. */
+/** Split between the two Pathway arrows = width of the Trill Room slot. */
 const ROOM_SPLIT = "calc(var(--u) + 2 * var(--g) * var(--gx))";
 /** Amazon-style magnify: panel size and magnification vs the displayed plan. */
 const ZOOM_X = 2;
@@ -115,10 +115,9 @@ const PANEL_W = 400;
 const PANEL_H = 280;
 
 const BOX_STATE: Record<StallState, string> = {
-  available:
-    "border-blue-300 bg-white text-slate-800 hover:border-blue-500 hover:shadow-md",
-  pending: "border-slate-300 bg-slate-50 text-slate-500",
-  booked: "border-green-300 bg-green-50 text-green-700",
+  available: "border-blue-600 bg-blue-500 text-white hover:border-blue-700 hover:shadow-md",
+  pending: "border-slate-400 bg-slate-300 text-slate-800",
+  booked: "border-green-600 bg-green-500 text-white",
 };
 
 /** Stall footprint in feet — Single 4×6 ft, 2 Tables 6×6 ft, 3 Tables 10×6 ft. */
@@ -193,7 +192,7 @@ function StallLabel({ stall, selected }: { stall: Stall; selected: boolean }) {
   return (
     <span
       className={`text-[12px] leading-none font-semibold ${
-        selected ? "text-indigo-600" : "text-slate-500"
+        selected ? "text-indigo-700" : "text-slate-700"
       }`}
     >
       {stall.label}
@@ -253,9 +252,9 @@ function RoomBlock({ labelPos }: { labelPos: LabelPos }) {
   const box = (
     <div
       style={{ width: "var(--u)", height: "calc(var(--u) * 1.25)" }}
-      className="flex shrink-0 items-center justify-center rounded-[5px] border border-dashed border-slate-300 bg-slate-50 px-1 text-center text-[9px] leading-tight font-semibold text-slate-400"
+      className="flex shrink-0 items-center justify-center rounded-[5px] border border-slate-700 bg-slate-400 px-1 text-center text-[10px] leading-tight font-bold text-slate-900"
     >
-      Till Room
+      Traill Room
     </div>
   );
   const cls =
@@ -342,9 +341,9 @@ function Stacks({ ctx }: { ctx: Ctx }) {
 
 function Arrow() {
   return (
-    <div className="relative h-0 flex-1 border-t border-slate-300">
-      <span className="absolute -top-[3px] -left-px size-0 border-y-[3.5px] border-r-[6px] border-y-transparent border-r-slate-300" />
-      <span className="absolute -top-[3px] -right-px size-0 border-y-[3.5px] border-l-[6px] border-y-transparent border-l-slate-300" />
+    <div className="relative h-0 flex-1 border-t border-slate-500">
+      <span className="absolute -top-[3px] -left-px size-0 border-y-[3.5px] border-r-[6px] border-y-transparent border-r-slate-600" />
+      <span className="absolute -top-[3px] -right-px size-0 border-y-[3.5px] border-l-[6px] border-y-transparent border-l-slate-600" />
     </div>
   );
 }
@@ -357,7 +356,7 @@ function Pathways() {
         <Arrow />
       </div>
       <div
-        className="flex text-[10px] italic text-slate-500"
+        className="flex text-[14px] font-bold text-slate-900"
         style={{ gap: ROOM_SPLIT }}
       >
         <span className="flex-1 text-center">Pathway</span>
@@ -371,23 +370,23 @@ function EntryMarker() {
   return (
     <div
       aria-hidden
-      className="absolute top-1/2 left-0 flex -translate-y-1/2 items-center gap-1.5 text-slate-500"
+      className="absolute top-1/2 left-0 flex -translate-y-1/2 items-center gap-2 text-slate-900"
     >
-      <span className="text-[11px] font-semibold italic">Entry</span>
+      <span className="text-base font-bold">Entry</span>
       <svg
-        width="9"
-        height="24"
-        viewBox="0 0 9 24"
+        width="14"
+        height="36"
+        viewBox="0 0 14 36"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.2"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden
       >
-        <path d="M4.5 23V2M1.5 6L4.5 1.8L7.5 6" />
+        <path d="M7 34V3M2 9L7 2.6L12 9" />
       </svg>
-      <span className="h-6 w-px bg-slate-400" />
+      <span className="h-10 w-px bg-slate-700" />
     </div>
   );
 }
@@ -854,11 +853,14 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       )}
 
       {/* "use hand to zoom seat layout" hint below the layout (small screens only) */}
-      {narrow && hint && !lens && (
-        <p className="block md:hidden mt-2 text-center text-[11px] text-slate-400">
-          use hand to zoom seat layout
-        </p>
-      )}
+      <p
+        suppressHydrationWarning
+        className={`mt-2 text-center text-[11px] text-slate-400 ${
+          narrow && hint && !lens ? "block" : "hidden md:hidden"
+        }`}
+      >
+        use hand to zoom seat layout
+      </p>
     </div>
   );
 }
