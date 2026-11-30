@@ -278,6 +278,7 @@ function BookingInner() {
               {rupees(booking.amount)}
             </p>
             <p className="label-mono mt-2 text-ink3">{ev.upi}</p>
+            <p className="label-mono mt-2 text-ink3">GPay No.+91 9322333700</p>
             <Link
               href={upiUri}
               className="mt-4 w-full sm:w-auto inline-flex items-center justify-center rounded-lg bg-indigo-600 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"

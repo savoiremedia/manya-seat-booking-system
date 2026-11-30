@@ -7,6 +7,7 @@ import {
   Inbox,
   LayoutGrid,
   LogOut,
+  QrCode,
   Receipt,
   Ticket,
   X,
@@ -27,6 +28,7 @@ const NAV: { label: string; items: readonly (readonly [string, string, LucideIco
     items: [
       ["/admin/events", "Events", CalendarDays],
       ["/admin/seats", "Stall chart", LayoutGrid],
+      ["/admin/qr", "Change QR", QrCode],
     ],
   },
   {
