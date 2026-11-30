@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { StallMap, StallLegend } from "@/components/stall-map";
 import { HallMap, unitSizeLabel } from "@/components/hall-map";
+import { OutsideMap } from "@/components/outside-map";
 import { StallGlyph } from "@/components/stall-glyph";
 import { OrganizerContact } from "@/components/organizer-contact";
 import { mmss, rupees } from "@/lib/format";
@@ -122,6 +123,8 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
   const [picked, setPicked] = useState<Stall[]>([]);
   const [hold, setHold] = useState<Hold | null>(null);
   const [popupOpen, setPopupOpen] = useState(false);
+
+  const [outsideOpen, setOutsideOpen] = useState(false);
   const [activeStall, setActiveStall] = useState<Stall | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState({
@@ -442,23 +445,37 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
           {/* stall map card */}
           {isHall ? (
             <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-6">
-              <div className="border-b border-slate-100 pb-3 sm:pb-4">
-                <p className="text-sm font-bold text-slate-900 sm:text-base">
-                  Exhibition Floor Plan
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
-                  Scroll sideways to walk the floor — tap an available (blue)
-                  table to open the booking form
-                </p>
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3 sm:pb-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 sm:text-base">
+                    Exhibition Floor Plan
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 sm:text-xs">
+                    {outsideOpen
+                      ? "Everything outside the hall — tap Seats to go back"
+                      : "Hover the plan to magnify it (long-press on mobile) — tap an available (blue) box to book"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOutsideOpen((v) => !v)}
+                  className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-600 transition-colors hover:bg-slate-100 sm:text-xs"
+                >
+                  {outsideOpen ? "See Seat Layout" : "See Outside Area"}
+                </button>
               </div>
 
               <div className="py-4 sm:py-6">
-                <HallMap
-                  stalls={stalls}
-                  states={liveStates}
-                  selectedIds={picked.map((s) => s.id)}
-                  onSelect={onSelect}
-                />
+                {outsideOpen ? (
+                  <OutsideMap onShowHall={() => setOutsideOpen(false)} />
+                ) : (
+                  <HallMap
+                    stalls={stalls}
+                    states={liveStates}
+                    selectedIds={picked.map((s) => s.id)}
+                    onSelect={onSelect}
+                  />
+                )}
               </div>
 
               {notice && !popupOpen && (
