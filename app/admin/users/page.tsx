@@ -28,6 +28,9 @@ export default function AdminUsersPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | BookingStatus>("all");
   const [copied, setCopied] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearError, setClearError] = useState<string | null>(null);
 
   useEffect(() => {
     let stop = false;
@@ -98,6 +101,29 @@ export default function AdminUsersPage() {
     onCopy: (ref) => void copyLink(ref),
   });
 
+  async function clearAll() {
+    if (clearing) return;
+    setClearing(true);
+    setClearError(null);
+    try {
+      const res = await fetch("/api/admin/bookings", { method: "DELETE" });
+      if (!res.ok) {
+        setClearError("Couldn't clear the bookings — try again.");
+        return;
+      }
+      setConfirmClear(false);
+      setRows([]);
+      setQuery("");
+      setFilter("all");
+    } catch {
+      setClearError(
+        "Network error — the bookings couldn't be cleared. Try again.",
+      );
+    } finally {
+      setClearing(false);
+    }
+  }
+
   return (
     <AdminChrome
       title="All bookings"
@@ -144,6 +170,58 @@ export default function AdminUsersPage() {
           })}
         </div>
       </div>
+
+      {!failed && rows !== null && (
+        <div className="mt-6 flex flex-col gap-3 rounded-lg border border-destructive bg-destructive/10 px-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="label-mono text-destructive">Danger zone</p>
+            <p className="mt-1 text-sm text-ink2">
+              Clear all bookings — every hold, review and confirmed booking is
+              deleted and all tables go back on sale immediately.
+            </p>
+          </div>
+          {confirmClear ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm text-destructive">
+                ⚠ This permanently deletes ALL bookings and releases every
+                table. This can&apos;t be undone.
+              </span>
+              <button
+                type="button"
+                onClick={() => void clearAll()}
+                disabled={clearing}
+                aria-busy={clearing}
+                className="label-mono cursor-pointer rounded-full bg-destructive px-4 py-2 text-sm text-destructive-foreground transition-colors duration-fast hover:bg-ink disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              >
+                {clearing ? "Clearing…" : "Yes, clear all bookings"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmClear(false);
+                  setClearError(null);
+                }}
+                className="label-mono text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                Keep bookings
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="label-mono shrink-0 rounded-full border border-destructive px-4 py-2 text-sm text-destructive transition-colors duration-fast hover:bg-destructive hover:text-destructive-foreground"
+            >
+              Clear all bookings
+            </button>
+          )}
+          {clearError && (
+            <p role="alert" className="text-xs text-destructive sm:basis-full">
+              {clearError}
+            </p>
+          )}
+        </div>
+      )}
 
       {failed && (
         <div className="mt-6 rounded-lg border border-destructive px-6 py-10 text-center">

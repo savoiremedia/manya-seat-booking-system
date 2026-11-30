@@ -91,3 +91,25 @@ export async function POST(req: Request) {
     amount: row.amount,
   });
 }
+
+/** Clear ALL bookings (admin bulk wipe) — releases every table back on sale. */
+export async function DELETE() {
+  if (!(await isAdmin())) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const { data, error } = await db().rpc("clear_bookings", { p_event_id: null });
+  if (error) {
+    const msg = error.message ?? "";
+    return NextResponse.json({ error: msg || "clear_failed" }, { status: 500 });
+  }
+
+  // tell every live stall map + the review queue to re-pull
+  const { data: events } = await db().from("event").select("id");
+  for (const e of (events ?? []) as { id: string }[]) {
+    await broadcastStallChange(e.id);
+  }
+  await broadcastAdminQueue();
+
+  return NextResponse.json({ ok: true, cleared: data });
+}
