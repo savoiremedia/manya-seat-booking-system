@@ -176,13 +176,11 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
     [picked],
   );
 
-  /** test pricing: 1 table = ₹2, advance = ₹1 flat, full = stall total */
-  const advanceAmount = useMemo(() => 1, []);
   /** amount that will be held and shown on the generated QR */
   const holdAmount = useMemo(() => {
-    if (paymentMode === "advance") return advanceAmount;
+    if (paymentMode === "advance") return 3000;
     return total;
-  }, [paymentMode, total, advanceAmount]);
+  }, [paymentMode, total]);
 
   const pickedLabels = useMemo(
     () => picked.map((s) => s.label).join(", "),
@@ -845,7 +843,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                     <option value="full">
                       Full Payment · ₹{total.toLocaleString("en-IN")}
                     </option>
-                    <option value="advance">Advance Payment · ₹{advanceAmount.toLocaleString("en-IN")}</option>
+                    <option value="advance">Advance Payment · ₹3,000</option>
                   </select>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     The QR will show the selected amount — ₹
