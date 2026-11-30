@@ -110,9 +110,9 @@ const ROW14 = "calc(14 * var(--u) + 13 * var(--g) * var(--gx))";
 /** Split between the two Pathway arrows = width of the Till Room slot. */
 const ROOM_SPLIT = "calc(var(--u) + 2 * var(--g) * var(--gx))";
 /** Amazon-style magnify: panel size and magnification vs the displayed plan. */
-const ZOOM_X = 2.5;
-const PANEL_W = 340;
-const PANEL_H = 240;
+const ZOOM_X = 2;
+const PANEL_W = 400;
+const PANEL_H = 280;
 
 const BOX_STATE: Record<StallState, string> = {
   available:
@@ -173,7 +173,7 @@ function Unit({
       title={`Stall ${stall.label} · ${n} table${n > 1 ? "s" : ""} · ₹${stall.price.toLocaleString("en-IN")}`}
       style={{
         width: "var(--u)",
-        height: tall ? "calc(var(--u) * 1.7)" : "var(--u)",
+        height: tall ? "calc(var(--u) * var(--uth))" : "calc(var(--u) * var(--uh))",
       }}
       className={[
         "flex shrink-0 items-center justify-center rounded-[5px] border-2 px-1 text-center leading-none transition-all outline-none",
@@ -453,12 +453,12 @@ const CANVAS_CLASS =
   "relative mx-auto flex w-max flex-col items-center gap-3 p-2";
 
 /** Card width → layout multipliers (moderate growth toward square). */
-function fitVars(wrapW: number) {
+function fitVars(wrapW: number, narrow: boolean) {
   const t = Math.min(1, Math.max(0, (wrapW - 900) / 600)); // 900px → 1500px
   return {
     u: Math.round(U + 8 * t), // box 52 → 60px
     gx: 1 + 0.1 * t, // horizontal gaps ×1 → ×1.1
-    gy: 1 + 0.5 * t, // vertical gaps ×1 → ×1.5
+    gy: narrow ? 1.4 : 1 + 0.5 * t, // more vertical air on small screens
   };
 }
 
@@ -500,6 +500,13 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     () => new Map(stalls.map((s) => [s.label, s])),
     [stalls],
   );
+
+  /** Unique table-count → price pairs shown in the header above the plan. */
+  const priceRows = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const s of stalls) m.set(s.tables, s.price);
+    return [...m.entries()].sort((a, b) => a[0] - b[0]);
+  }, [stalls]);
 
   /* mirror state into refs for the non-rebinding touch handlers. */
   useEffect(() => {
@@ -547,7 +554,7 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       const w = canvas.offsetWidth || 1;
       setNatW(w);
       setNatH(canvas.offsetHeight);
-      const next = fitVars(wrap.clientWidth);
+      const next = fitVars(wrap.clientWidth, narrow);
       setVars((v) =>
         v.u === next.u && v.gx === next.gx && v.gy === next.gy ? v : next,
       );
@@ -560,7 +567,7 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     ro.observe(wrap);
     ro.observe(canvas);
     return () => ro.disconnect();
-  }, []);
+  }, [narrow]);
 
   /* clamp a pan offset so the zoomed plan can't be pulled past an edge. */
   const clampPan = (p: { x: number; y: number }, z: number) => {
@@ -766,6 +773,17 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
 
   return (
     <div className="relative">
+      {/* table prices on top of the layout (not inside the seats) */}
+      {priceRows.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2 px-3 py-2 text-[11px] font-semibold text-slate-600 bg-slate-50/60 rounded-xl border border-slate-100 mb-2">
+          {priceRows.map(([n, price], i) => (
+            <span key={n}>
+              {i > 0 && <span className="mx-1 text-slate-400">·</span>}
+              {n} table{n > 1 ? "s" : ""} · ₹{price.toLocaleString("en-IN")}
+            </span>
+          ))}
+        </div>
+      )}
       <div
         ref={wrapRef}
         onClickCapture={(e) => {
@@ -788,6 +806,8 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
               "--gx": vars.gx,
               "--gy": vars.gy,
               "--gu": `${GUTTER}px`,
+              "--uh": narrow ? "1.25" : "1",
+              "--uth": narrow ? "2" : "1.7",
               gap: `calc(12px * var(--gy))`,
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${k * zoom})`,
               transformOrigin: "top left",
@@ -820,6 +840,8 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
                 "--gx": vars.gx,
                 "--gy": vars.gy,
                 "--gu": `${GUTTER}px`,
+                "--uh": "1",
+                "--uth": "1.4",
                 gap: `calc(12px * var(--gy))`,
                 transform: `translate(${tx}px, ${ty}px) scale(${s})`,
                 transformOrigin: "top left",
