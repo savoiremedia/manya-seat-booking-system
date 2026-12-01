@@ -750,13 +750,18 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       if (drag) {
         e.preventDefault();
         movedRef.current += Math.hypot(t.clientX - drag.x, t.clientY - drag.y);
-        const clamped = clampPan(
-          {
-            x: drag.px + (t.clientX - drag.x),
-            y: drag.py + (t.clientY - drag.y),
-          },
-          zoomRef.current,
-        );
+        const desired = {
+          x: drag.px + (t.clientX - drag.x),
+          y: drag.py + (t.clientY - drag.y),
+        };
+        const clamped = clampPan(desired, zoomRef.current);
+        /* the plan hit its vertical edge → hand the leftover drag to the
+           page scroll (instant — the doc uses smooth scrolling), so the
+           card's top / bottom can always be dragged into view */
+        const overflow = desired.y - clamped.y;
+        if (overflow !== 0) {
+          window.scrollBy({ top: -overflow, behavior: "instant" });
+        }
         panRef.current = clamped;
         setPan(clamped);
         return;
