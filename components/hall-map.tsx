@@ -23,7 +23,7 @@ import { STALL_STATE_LABEL } from "@/components/stall-glyph";
    These manifests are the source of truth for positions — they must match
    stalls.label seeded by migration 0015 (labels are unique). */
 
-const BOTTOM = [
+const TOP = [
   "8",
   "7A",
   "7",
@@ -42,9 +42,8 @@ const BOTTOM = [
 
 const LEFT = ["1B", "1A", "1"];
 
-const RIGHT = ["11", "10A", "10", "9A", "9", "8A"];
-
-const MID_LOWER = [
+const RIGHT = ["8A", "9", "9A", "10", "10A", "11"];
+const MID_UPPER = [
   "26",
   "26A",
   "27",
@@ -65,9 +64,9 @@ const MID_LOWER = [
   "34A",
   "35",
 ];
-const STACK_LEFT = ["36", "35A"];
-const STACK_RIGHT = ["25", "25A"];
-const MID_UPPER = [
+const STACK_LEFT = ["35A", "36"];
+const STACK_RIGHT = ["25A", "25"];
+const MID_LOWER = [
   "24A",
   "24",
   "23A",
@@ -83,7 +82,7 @@ const MID_UPPER = [
   "18A",
   "18",
 ];
-const TOP = [
+const BOTTOM = [
   "11A",
   "11B",
   "12",
