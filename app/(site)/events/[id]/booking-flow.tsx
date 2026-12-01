@@ -623,7 +623,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
           <h2 className="text-base font-bold text-slate-900 sm:text-lg">
             Stall Booking – Terms &amp; Conditions
           </h2>
-          <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1 text-sm leading-relaxed text-slate-600">
+          <div className="mt-3 space-y-2  pr-1 text-sm leading-relaxed text-slate-600">
             <ol className="list-decimal space-y-1 pl-4">
               <li>
                 Pre-Shoot Requirement: a pre-shoot is compulsory for all
