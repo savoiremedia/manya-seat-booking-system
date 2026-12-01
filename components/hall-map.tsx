@@ -15,11 +15,10 @@ import { STALL_STATE_LABEL } from "@/components/stall-glyph";
    Every stall is a box with its TABLE COUNT inside (1/2/3) and its STALL
    NUMBER outside — below / above / beside the box exactly as drawn.
    The plan is laid out at a natural size, then scaled to fit the card
-   width (no scrolling). Instead of a zoom mode, hovering the plan opens
-   an Amazon-style magnify panel: a second copy of the plan at ZOOM_X the
-   displayed size, centred on the cursor (long-press does the same on
-   touch). Outside Area / Kids Play / Food / Stage live in <OutsideMap>,
-   swapped into the card by a button on the event page.
+   width (no scrolling). Small screens pinch/pan to zoom; larger screens
+   just fit the card — there is no magnify panel. Outside Area / Kids
+   Play / Food / Stage live in <OutsideMap>, swapped into the card by a
+   button on the event page.
    These manifests are the source of truth for positions — they must match
    stalls.label seeded by migration 0015 (labels are unique). */
 
@@ -99,23 +98,16 @@ const BOTTOM = [
 ];
 
 /** Natural box size / gap in px — the canvas scales as a single piece.
-    On wide cards these grow through --u / --gx / --gy (set on the canvas
-    from the measured card width) so the plan fills out taller/squarer. */
+    Boxes stay compact (no growth on wide cards) so the portrait plan is
+    never oversized on large screens. */
 const U = 52;
 const G = 7;
 /** Gutter between the flanking columns and the centre — fits a price pill. */
 const GUTTER = 68;
-/** Width of a 14-item row (top / mid-lower) as a CSS calc on --u / --g. */
-const ROW14 = "calc(14 * var(--u) + 13 * var(--g) * var(--gx))";
-/** Split between the two Pathway arrows = width of the Trill Room slot. */
-const ROOM_SPLIT = "calc(var(--u) + 2 * var(--g) * var(--gx))";
-/** Amazon-style magnify: panel size and magnification vs the displayed plan. */
-const ZOOM_X = 2;
-const PANEL_W = 400;
-const PANEL_H = 280;
 
 const BOX_STATE: Record<StallState, string> = {
-  available: "border-blue-600 bg-blue-500 text-white hover:border-blue-700 hover:shadow-md",
+  available:
+    "border-blue-600 bg-blue-500 text-white hover:border-blue-700 hover:shadow-md",
   pending: "border-slate-400 bg-slate-300 text-slate-800",
   booked: "border-green-600 bg-green-500 text-white",
 };
@@ -150,12 +142,14 @@ function Unit({
   state,
   selected,
   tall,
+  wide,
   onSelect,
 }: {
   stall: Stall;
   state: StallState;
   selected: boolean;
   tall?: boolean;
+  wide?: boolean;
   onSelect: (stall: Stall, state: StallState) => void;
 }) {
   const clickable = state === "available" || selected;
@@ -171,8 +165,10 @@ function Unit({
       }`}
       title={`Stall ${stall.label} · ${n} table${n > 1 ? "s" : ""} · ₹${stall.price.toLocaleString("en-IN")}`}
       style={{
-        width: "var(--u)",
-        height: tall ? "calc(var(--u) * var(--uth))" : "calc(var(--u) * var(--uh))",
+        width: wide ? "calc(var(--u) * var(--uth))" : "var(--u)",
+        height: tall
+          ? "calc(var(--u) * var(--uth))"
+          : "calc(var(--u) * var(--uh))",
       }}
       className={[
         "flex shrink-0 items-center justify-center rounded-[5px] border-2 px-1 text-center leading-none transition-all outline-none",
@@ -205,11 +201,13 @@ function Cell({
   label,
   labelPos,
   tall,
+  wide,
   ctx,
 }: {
   label: string;
   labelPos: LabelPos;
   tall?: boolean;
+  wide?: boolean;
   ctx: Ctx;
 }) {
   const stall = ctx.byLabel.get(label);
@@ -222,6 +220,7 @@ function Cell({
       state={state}
       selected={selected}
       tall={tall}
+      wide={wide}
       onSelect={ctx.onSelect}
     />
   );
@@ -232,7 +231,7 @@ function Cell({
       : labelPos === "above"
         ? "flex-col-reverse items-center gap-1"
         : labelPos === "left"
-          ? "flex-row-reverse items-center gap-1.5"
+          ? "flex-row-reverse items-center gap-1"
           : "flex-row items-center gap-1.5";
   return (
     <div className={`flex ${cls}`}>
@@ -254,13 +253,17 @@ function RoomBlock({ labelPos }: { labelPos: LabelPos }) {
       style={{ width: "var(--u)", height: "calc(var(--u) * 1.25)" }}
       className="flex shrink-0 items-center justify-center rounded-[5px] border border-slate-700 bg-slate-400 px-1 text-center text-[10px] leading-tight font-bold text-slate-900"
     >
-      Traill Room
+      Trial Room
     </div>
   );
   const cls =
     labelPos === "below"
       ? "flex-col items-center gap-1"
-      : "flex-col-reverse items-center gap-1";
+      : labelPos === "above"
+        ? "flex-col-reverse items-center gap-1"
+        : labelPos === "left"
+          ? "flex-row-reverse items-center gap-1.5"
+          : "flex-row items-center gap-1.5";
   return (
     <div className={`flex ${cls}`}>
       {box}
@@ -272,120 +275,104 @@ function RoomBlock({ labelPos }: { labelPos: LabelPos }) {
 function Row({
   labels,
   labelPos,
+  wide,
+  spread,
   ctx,
 }: {
   labels: string[];
   labelPos: LabelPos;
+  wide?: boolean;
+  /** spread the cells across the full width (used by the top/bottom strips). */
+  spread?: boolean;
   ctx: Ctx;
 }) {
   return (
     <div
-      className="flex items-end justify-center"
+      className={`flex items-end ${spread ? "w-full justify-between" : "justify-center"}`}
       style={{ gap: "calc(var(--g) * var(--gx))" }}
     >
       {labels.map((lb, i) =>
         lb === "ROOM" ? (
           <RoomBlock key={`room-${i}`} labelPos={labelPos} />
         ) : (
-          <Cell key={lb} label={lb} labelPos={labelPos} ctx={ctx} />
+          <Cell key={lb} label={lb} labelPos={labelPos} wide={wide} ctx={ctx} />
         ),
       )}
     </div>
   );
 }
 
-/** Flanking column (left = 1B/1A/1 tall boxes, right = 8A…11). */
-function Column({
+/** Vertical column of boxes — the portrait counterpart of Row. Fills the
+    band height (justify-between) so every column's top and bottom line up. */
+function VColumn({
   labels,
-  tall,
+  labelSide,
   ctx,
 }: {
   labels: string[];
-  tall?: boolean;
+  labelSide: "left" | "right";
   ctx: Ctx;
 }) {
   return (
     <div
-      className="flex flex-col items-end justify-around"
+      className="flex flex-col  justify-between"
       style={{ gap: "calc(var(--g) * var(--gy))" }}
     >
-      {labels.map((lb) => (
-        <Cell key={lb} label={lb} labelPos="left" tall={tall} ctx={ctx} />
-      ))}
+      {labels.map((lb, i) =>
+        lb === "ROOM" ? (
+          <RoomBlock key={`room-${i}`} labelPos={labelSide} />
+        ) : (
+          <Cell key={lb} label={lb} labelPos={labelSide} ctx={ctx} />
+        ),
+      )}
     </div>
   );
 }
 
-/** The two 2-box side stacks between the middle rows. */
+/** The two 2-box side stacks — in the portrait plan they sit between the
+    middle columns, spread top / bottom (rotated from the wide layout). */
 function Stacks({ ctx }: { ctx: Ctx }) {
   return (
     <div
-      className="flex items-start m-10 -m-6 justify-between"
-      style={{ gap: "calc(var(--g) * var(--gx))" }}
+      className="flex flex-col items-center justify-between mx-10 "
+      style={{ gap: "calc(var(--g) * var(--gy))" }}
     >
-      <div className="flex flex-col" style={{ gap: "calc(var(--g) * var(--gy))" }}>
-        {STACK_LEFT.map((lb) => (
-          <Cell key={lb} label={lb} labelPos="left" ctx={ctx} />
-        ))}
-      </div>
-      <div className="flex flex-col" style={{ gap: "calc(var(--g) * var(--gy))" }}>
-        {STACK_RIGHT.map((lb) => (
-          <Cell key={lb} label={lb} labelPos="right" ctx={ctx} />
-        ))}
-      </div>
+        <Row labels={STACK_RIGHT} labelPos="above" ctx={ctx} />
+        <Row labels={STACK_LEFT} labelPos="below" ctx={ctx} />
     </div>
   );
 }
 
 /* ── static decoration: pathways + entry ───────────────────────────────── */
 
-function Arrow() {
+function VArrow() {
   return (
-    <div className="relative h-0 flex-1 border-t border-slate-500">
-      <span className="absolute -top-[3px] -left-px size-0 border-y-[3.5px] border-r-[6px] border-y-transparent border-r-slate-600" />
-      <span className="absolute -top-[3px] -right-px size-0 border-y-[3.5px] border-l-[6px] border-y-transparent border-l-slate-600" />
+    <div className="relative w-0 flex-1 border-2 border-black">
+      <span className="absolute -top-2 -left-[3.10px] size-0 border-x-[3.5px] border-b-[10px] border-x-transparent border-b-black" />
+      <span className="absolute -bottom-2 -left-[3.10px] size-0 border-x-[3.5px] border-t-[10px] border-x-transparent border-t-black" />
     </div>
   );
 }
 
-function Pathways() {
+/** Vertical pathway strip — two arrows + "Pathway" labels filling the main
+    band (the rotated form of the old horizontal Pathways). */
+function VerticalPathways() {
   return (
-    <div aria-hidden className="flex flex-col gap-0.5" style={{ width: ROW14 }}>
-      <div className="flex" style={{ gap: ROOM_SPLIT }}>
-        <Arrow />
-        <Arrow />
-      </div>
-      <div
-        className="flex text-[14px] font-bold text-slate-900"
-        style={{ gap: ROOM_SPLIT }}
-      >
-        <span className="flex-1 text-center">Pathway</span>
-        <span className="flex-1 text-center">Pathway</span>
-      </div>
+    <div aria-hidden className="flex flex-col items-center gap-5 self-stretch">
+      <VArrow />
+      <span className="text-[14px] font-black text-slate-900 uppercase">Pathway</span>
+      <VArrow />
+      <span className="text-[14px] font-black text-slate-900 uppercase">Pathway</span>
     </div>
   );
 }
 
 function EntryMarker() {
   return (
-    <div
-      aria-hidden
-      className="absolute top-1/2 left-0 flex -translate-y-1/2 items-center gap-2 text-slate-900"
-    >
-      <span className="text-base font-bold">Entry</span>
-      <svg
-        width="14"
-        height="36"
-        viewBox="0 0 14 36"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M7 34V3M2 9L7 2.6L12 9" />
-      </svg>
+    <div aria-hidden className="flex items-center gap-2">
+      <span className="rounded-[5px] bg-slate-800 px-4 py-2 text-sm font-bold uppercase text-white">
+        Entry
+      </span>
       <span className="h-10 w-px bg-slate-700" />
     </div>
   );
@@ -393,57 +380,46 @@ function EntryMarker() {
 
 /* ── the plan ──────────────────────────────────────────────────────────── */
 
-/** The full floor plan — rendered live in the card and again (scaled up,
-    inert) inside the magnify panel. */
+/** The full floor plan — rendered live in the card. */
 function PlanBody({ ctx }: { ctx: Ctx }) {
   return (
     <>
-      {/* top row — 13 stalls + Till Room, numbers below */}
-      <Row labels={TOP} labelPos="below" ctx={ctx} />
-      <div
-        style={{
-          marginTop: "calc(1.5rem * var(--gy))",
-          marginBottom: "calc(1.5rem * var(--gy))",
-        }}
-      >
-        <Pathways />
-      </div>
-
-      {/* left column | centre | right column */}
-      <div
-        className="flex items-stretch justify-center"
-        style={{ gap: "calc(var(--gu) * var(--gx))" }}
-      >
-        <Column labels={LEFT} tall ctx={ctx} />
-
-        <div
-          className="flex flex-col justify-center"
-          style={{ gap: "calc(var(--g) * 1.5 * var(--gy))" }}
-        >
-          {/* middle-upper row — numbers above */}
-          <Row labels={MID_UPPER} labelPos="above" ctx={ctx} />
-          <Stacks ctx={ctx} />
-          {/* middle-lower row — numbers below */}
-          <Row labels={MID_LOWER} labelPos="below" ctx={ctx} />
-        </div>
-
-        <Column labels={RIGHT} ctx={ctx} />
-      </div>
-
-      <div
-        style={{
-          marginTop: "calc(1.5rem * var(--gy))",
-          marginBottom: "calc(1.5rem * var(--gy))",
-        }}
-      >
-        <Pathways />
-      </div>
-
-      {/* bottom row — 14 stalls + Till Room, numbers above, Entry at left */}
-      <div className="relative flex w-full justify-center">
-        <Row labels={BOTTOM} labelPos="above" ctx={ctx} />
+      {/* entry — at the top of the hall, arrow pointing in */}
+      <div className="flex w-full items-center">
         <EntryMarker />
       </div>
+
+      {/* top strip — old right column (8A…11), spread across the width */}
+
+      <Row labels={RIGHT} labelPos="below" spread ctx={ctx} />
+
+      {/* main band: left column | pathway | centre | pathway | right column */}
+      <div
+        className="flex items-stretch justify-center my-14"
+        style={{ gap: "calc(var(--g) * var(--gx))" }}
+      >
+        <VColumn labels={TOP} labelSide="right" ctx={ctx} />
+        <VerticalPathways />
+        <div
+          className="flex items-stretch justify-center"
+          style={{ gap: "calc(var(--g) * 1.5 * var(--gx))" }}
+        >
+          <VColumn labels={MID_UPPER} labelSide="left" ctx={ctx} />
+          <div className="flex justify-between -my-5">
+
+          <Stacks ctx={ctx} />
+          </div>
+          <VColumn labels={MID_LOWER} labelSide="right" ctx={ctx} />
+        </div>
+        <VerticalPathways />
+        <VColumn labels={BOTTOM} labelSide="left" ctx={ctx} />
+      </div>
+
+      {/* bottom strip — old left column (1B,1A,1) wide boxes, spread */}
+
+      {/* <div className="mt-32"> */}
+        <Row labels={LEFT} labelPos="below" wide spread ctx={ctx} />
+      {/* </div> */}
     </>
   );
 }
@@ -451,35 +427,25 @@ function PlanBody({ ctx }: { ctx: Ctx }) {
 const CANVAS_CLASS =
   "relative mx-auto flex w-max flex-col items-center gap-3 p-2";
 
-/** Card width → layout multipliers (moderate growth toward square). */
-function fitVars(wrapW: number, narrow: boolean) {
-  const t = Math.min(1, Math.max(0, (wrapW - 900) / 600)); // 900px → 1500px
-  return {
-    u: Math.round(U + 8 * t), // box 52 → 60px
-    gx: 1 + 0.1 * t, // horizontal gaps ×1 → ×1.1
-    gy: narrow ? 1.4 : 1 + 0.5 * t, // more vertical air on small screens
-  };
+/** Box size / gap multipliers from the card width. Boxes stay at their
+    natural size so large screens never get oversized stalls; only small
+    screens get extra vertical air for the labels. */
+function fitVars(narrow: boolean) {
+  return { u: U, gx: 1, gy: narrow ? 1.4 : 1 };
 }
 
 export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
   const [k, setK] = useState(1);
-  const [natW, setNatW] = useState(0);
   const [natH, setNatH] = useState(0);
   const [vars, setVars] = useState({ u: U, gx: 1, gy: 1 });
-  /** small screens: no magnify lens — native pinch/pan instead. */
+  /** small screens: native pinch/pan zoom. */
   const [narrow, setNarrow] = useState(false);
   /** gallery-style gesture zoom (narrow only) + pan offset in wrapper px. */
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hint, setHint] = useState(false);
-  /** cursor / finger position over the plan (as a fraction), or null. */
-  const [lens, setLens] = useState<{ fx: number; fy: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const pressTimer = useRef<number | null>(null);
-  const pressAt = useRef<{ x: number; y: number } | null>(null);
-  const lensRef = useRef(false);
-  const narrowRef = useRef(false);
   const kRef = useRef(1);
   const zoomRef = useRef(1);
   const panRef = useRef({ x: 0, y: 0 });
@@ -492,7 +458,12 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     ax: number; // anchor point in natural canvas coords
     ay: number;
   } | null>(null);
-  const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const dragRef = useRef<{
+    x: number;
+    y: number;
+    px: number;
+    py: number;
+  } | null>(null);
   const movedRef = useRef(0);
 
   const byLabel = useMemo(
@@ -511,11 +482,10 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
   useEffect(() => {
     kRef.current = k;
     zoomRef.current = zoom;
-    narrowRef.current = narrow;
-  }, [k, zoom, narrow]);
+  }, [k, zoom]);
 
-  /* ≤762px → gesture zoom instead of the hover magnify; the hint shows on
-     small screens until the first pinch. */
+  /* ≤762px → gesture zoom; the hint shows on small screens until the
+     first pinch. */
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 762px)");
     const sync = () => {
@@ -551,9 +521,8 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     if (!wrap || !canvas) return;
     const measure = () => {
       const w = canvas.offsetWidth || 1;
-      setNatW(w);
       setNatH(canvas.offsetHeight);
-      const next = fitVars(wrap.clientWidth, narrow);
+      const next = fitVars(narrow);
       setVars((v) =>
         v.u === next.u && v.gx === next.gx && v.gy === next.gy ? v : next,
       );
@@ -584,43 +553,15 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     };
   };
 
-  /* ── gestures: pinch zoom + one-finger pan (narrow screens only), and
-        the hover / long-press magnify lens (everything else). ── */
+  /* ── gestures: pinch zoom + one-finger pan (narrow screens only) ── */
   useEffect(() => {
     const wrap = wrapRef.current;
-    const canvas = canvasRef.current;
-    if (!wrap || !canvas) return;
+    if (!wrap) return;
 
-    const pointAt = (clientX: number, clientY: number) => {
-      const r = canvas.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) return null;
-      const fx = (clientX - r.left) / r.width;
-      const fy = (clientY - r.top) / r.height;
-      if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return null;
-      return { fx, fy };
-    };
-
-    const onMove = (e: MouseEvent) => {
-      if (narrowRef.current) return;
-      const p = pointAt(e.clientX, e.clientY);
-      setLens((prev) =>
-        p ? (prev && prev.fx === p.fx && prev.fy === p.fy ? prev : p) : null,
-      );
-    };
-    const onLeave = () => setLens(null);
-
-    const clearPress = () => {
-      if (pressTimer.current !== null) {
-        window.clearTimeout(pressTimer.current);
-        pressTimer.current = null;
-      }
-    };
     const onTouchStart = (e: TouchEvent) => {
       movedRef.current = 0;
       if (e.touches.length === 2) {
         /* start a pinch — anchor the point between the fingers */
-        clearPress();
-        setLens(null);
         if (hintRef.current) {
           setHint(false);
           hintSeen();
@@ -644,19 +585,14 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       const t = e.touches[0];
       if (zoomRef.current > 1) {
         /* zoomed → one finger pans the plan */
-        dragRef.current = { x: t.clientX, y: t.clientY, px: panRef.current.x, py: panRef.current.y };
+        dragRef.current = {
+          x: t.clientX,
+          y: t.clientY,
+          px: panRef.current.x,
+          py: panRef.current.y,
+        };
         return;
       }
-      if (narrowRef.current) return; /* small screen: no lens */
-      pressAt.current = { x: t.clientX, y: t.clientY };
-      pressTimer.current = window.setTimeout(() => {
-        pressTimer.current = null;
-        const p = pointAt(t.clientX, t.clientY);
-        if (p) {
-          setLens(p);
-          suppressClickAt.current = Date.now();
-        }
-      }, 450);
     };
     const onTouchMove = (e: TouchEvent) => {
       /* pinch in progress → track the two fingers */
@@ -664,7 +600,8 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       if (pinch && e.touches.length === 2) {
         e.preventDefault();
         const [a, b] = e.touches;
-        const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+        const dist =
+          Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
         const next = Math.min(4, Math.max(1, (pinch.zoom * dist) / pinch.dist));
         const r = wrap.getBoundingClientRect();
         const mx = (a.clientX + b.clientX) / 2 - r.left;
@@ -685,30 +622,18 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
         movedRef.current += Math.hypot(t.clientX - drag.x, t.clientY - drag.y);
         setPan(
           clampPan(
-            { x: drag.px + (t.clientX - drag.x), y: drag.py + (t.clientY - drag.y) },
+            {
+              x: drag.px + (t.clientX - drag.x),
+              y: drag.py + (t.clientY - drag.y),
+            },
             zoomRef.current,
           ),
         );
         return;
       }
 
-      /* lens active — keep it under the finger, stop the page scrolling */
-      if (lensRef.current) {
-        e.preventDefault();
-        const p = pointAt(t.clientX, t.clientY);
-        if (p) setLens(p);
-        return;
-      }
-      if (pressTimer.current === null) return;
-      /* not yet a long-press: a real swipe cancels it */
-      const start = pressAt.current;
-      if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 12) {
-        clearPress();
-      }
     };
     const onTouchEnd = (e: TouchEvent) => {
-      clearPress();
-      if (lensRef.current) setLens(null);
       if (movedRef.current > 8) {
         /* a real gesture — swallow the click that follows it */
         suppressClickAt.current = Date.now();
@@ -721,16 +646,11 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       }
     };
 
-    wrap.addEventListener("mousemove", onMove);
-    wrap.addEventListener("mouseleave", onLeave);
     wrap.addEventListener("touchstart", onTouchStart, { passive: false });
     wrap.addEventListener("touchmove", onTouchMove, { passive: false });
     wrap.addEventListener("touchend", onTouchEnd);
     wrap.addEventListener("touchcancel", onTouchEnd);
     return () => {
-      clearPress();
-      wrap.removeEventListener("mousemove", onMove);
-      wrap.removeEventListener("mouseleave", onLeave);
       wrap.removeEventListener("touchstart", onTouchStart);
       wrap.removeEventListener("touchmove", onTouchMove);
       wrap.removeEventListener("touchend", onTouchEnd);
@@ -740,35 +660,11 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
 
   /* live values for the touch handlers without re-binding listeners. */
   useEffect(() => {
-    lensRef.current = lens !== null;
     panRef.current = pan;
     hintRef.current = hint;
-  }, [lens, pan, hint]);
+  }, [pan, hint]);
 
   const ctx: Ctx = { byLabel, states, selectedIds, onSelect };
-
-  /* magnified copy: scale vs natural size, centred on the lens point. */
-  const s = k * ZOOM_X;
-  const tx =
-    natW * s <= PANEL_W
-      ? (PANEL_W - natW * s) / 2
-      : Math.min(
-          0,
-          Math.max(
-            PANEL_W - natW * s,
-            PANEL_W / 2 - (lens?.fx ?? 0.5) * natW * s,
-          ),
-        );
-  const ty =
-    natH * s <= PANEL_H
-      ? (PANEL_H - natH * s) / 2
-      : Math.min(
-          0,
-          Math.max(
-            PANEL_H - natH * s,
-            PANEL_H / 2 - (lens?.fy ?? 0.5) * natH * s,
-          ),
-        );
 
   return (
     <div className="relative">
@@ -786,7 +682,7 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       <div
         ref={wrapRef}
         onClickCapture={(e) => {
-          /* a tap that fired the long-press lens must not select a stall */
+          /* a tap that followed a gesture must not select a stall */
           if (Date.now() - suppressClickAt.current < 500) {
             e.preventDefault();
             e.stopPropagation();
@@ -817,46 +713,11 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
         </div>
       </div>
 
-      {/* Amazon-style magnify panel — opens in the quadrant opposite the
-          cursor: bottom→top, top→bottom, left→right, right→left. */}
-      {lens && (
-        <div
-          aria-hidden
-          inert
-          className={[
-            "pointer-events-none absolute z-20 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl",
-            lens.fy > 0.5 ? "top-1" : "bottom-1",
-            lens.fx < 0.5 ? "right-1" : "left-1",
-          ].join(" ")}
-          style={{ width: PANEL_W, height: PANEL_H }}
-        >
-          <div
-            className={CANVAS_CLASS}
-            style={
-              {
-                "--u": `${vars.u}px`,
-                "--g": `${G}px`,
-                "--gx": vars.gx,
-                "--gy": vars.gy,
-                "--gu": `${GUTTER}px`,
-                "--uh": "1",
-                "--uth": "1.4",
-                gap: `calc(12px * var(--gy))`,
-                transform: `translate(${tx}px, ${ty}px) scale(${s})`,
-                transformOrigin: "top left",
-              } as CSSProperties
-            }
-          >
-            <PlanBody ctx={ctx} />
-          </div>
-        </div>
-      )}
-
       {/* "use hand to zoom seat layout" hint below the layout (small screens only) */}
       <p
         suppressHydrationWarning
         className={`mt-2 text-center text-[11px] text-slate-400 ${
-          narrow && hint && !lens ? "block" : "hidden md:hidden"
+          narrow && hint ? "block" : "hidden md:hidden"
         }`}
       >
         use hand to zoom seat layout
