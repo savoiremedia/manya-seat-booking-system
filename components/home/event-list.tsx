@@ -3,19 +3,23 @@ import Image from "next/image";
 import { Calendar, MapPin, Navigation, Ticket } from "lucide-react";
 import type { EventDoc } from "@/lib/types";
 
-const COVERS: Record<string, { src: string; alt: string; directionUrl: string }> =
-  {
-    KE: {
-      src: "/events/event-1.webp",
-      alt: "Kalyan Exhibition venue",
-      directionUrl: "https://maps.app.goo.gl/JcjwTGNFWDaTJZn69",
-    },
-    RA: {
-      src: "/events/event-2.webp",
-      alt: "Regency Antillia Exhibition venue",
-      directionUrl: "https://maps.app.goo.gl/uCK1BmtBjkNSXifW6",
-    },
-  };
+const COVERS: Record<
+  string,
+  { src: string; alt: string; directionUrl: string }
+> = {
+  KE: {
+    src: "/events/event-1.webp",
+    alt: "Kalyan Exhibition venue",
+    directionUrl:
+      "https://www.google.com/maps/dir//MAX+TURF,+KD+PARK,+Jhulelal+Chowk+Rd,+Godrej+Hill,+Khadakpada,+Kalyan,+Maharashtra+421301/@19.1898051,73.2233728,14z/data=!4m8!4m7!1m0!1m5!1m1!1s0x3be797007d7fab89:0x184d166bd93dae73!2m2!1d73.1447902!2d19.2623739?hl=en_GB&entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+  },
+  RA: {
+    src: "/events/event-2.webp",
+    alt: "Regency Antillia Exhibition venue",
+    directionUrl:
+      "https://www.google.com/maps/dir//Regency+Antilia,+near+Century+Rayon+Club,+Shahad,+Ulhasnagar,+Maharashtra+421103/@19.1898051,73.2233728,14z/data=!4m8!4m7!1m0!1m5!1m1!1s0x3be7941d6d77edc3:0xef7362e1ba77782d!2m2!1d73.1715702!2d19.2471771?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
+  },
+};
 
 function EventCard({
   ev,
@@ -30,8 +34,6 @@ function EventCard({
   minPrice: number;
   cover?: { src: string; alt: string; directionUrl: string };
 }) {
- 
-
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md">
       {/* Cover image */}
