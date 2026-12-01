@@ -15,86 +15,87 @@ import { STALL_STATE_LABEL } from "@/components/stall-glyph";
    Every stall is a box with its TABLE COUNT inside (1/2/3) and its STALL
    NUMBER outside — below / above / beside the box exactly as drawn.
    The plan is laid out at a natural size, then scaled to fit the card
-   width (no scrolling). Small screens pinch/pan to zoom; larger screens
-   just fit the card — there is no magnify panel. Outside Area / Kids
-   Play / Food / Stage live in <OutsideMap>, swapped into the card by a
-   button on the event page.
+   width (no scrolling). Small screens pinch/pan to zoom; large screens
+   (≥1024px) get a sticky VS Code-style minimap: a thumbnail of the plan
+   with a viewfinder over the visible slice — click / drag to jump.
+   Outside Area / Kids Play / Food / Stage live in <OutsideMap>, swapped
+   into the card by a button on the event page.
    These manifests are the source of truth for positions — they must match
    stalls.label seeded by migration 0015 (labels are unique). */
 
 const TOP = [
-  "2",
-  "2A",
-  "3",
-  "3A",
-  "4",
-  "4A",
-  "ROOM",
-  "5",
-  "5A",
-  "6",
-  "6A",
-  "7",
-  "7A",
   "8",
+  "7A",
+  "7",
+  "6A",
+  "6",
+  "5A",
+  "5",
+  "ROOM",
+  "4A",
+  "4",
+  "3A",
+  "3",
+  "2A",
+  "2",
 ];
-const LEFT = ["1B", "1A", "1"];
+const LEFT = ["1", "1A", "1B"];
 const RIGHT = ["8A", "9", "9A", "10", "10A", "11"];
 const MID_UPPER = [
-  "35",
-  "34A",
-  "34",
-  "33A",
-  "33",
-  "32A",
-  "32",
-  "31A",
-  "31",
-  "30A",
-  "30",
-  "29A",
-  "29",
-  "28A",
-  "28",
-  "27A",
-  "27",
-  "26A",
   "26",
+  "26A",
+  "27",
+  "27A",
+  "28",
+  "28A",
+  "29",
+  "29A",
+  "30",
+  "30A",
+  "31",
+  "31A",
+  "32",
+  "32A",
+  "33",
+  "33A",
+  "34",
+  "34A",
+  "35",
 ];
 const STACK_LEFT = ["35A", "36"];
 const STACK_RIGHT = ["25A", "25"];
 const MID_LOWER = [
-  "18",
-  "18A",
-  "19",
-  "19A",
-  "20",
-  "20A",
-  "21",
-  "21A",
-  "22",
-  "22A",
-  "23",
-  "23A",
-  "24",
   "24A",
+  "24",
+  "23A",
+  "23",
+  "22A",
+  "22",
+  "21A",
+  "21",
+  "20A",
+  "20",
+  "19A",
+  "19",
+  "18A",
+  "18",
 ];
 const BOTTOM = [
-  "17A",
-  "17",
-  "16A",
-  "16",
-  "15A",
-  "15",
-  "14A",
-  "ROOM",
-  "14",
-  "13A",
-  "13",
-  "12A",
-  "12",
-  "11B",
   "11A",
+  "11B",
+  "12",
+  "12A",
+  "13",
+  "13A",
+  "14",
+  "ROOM",
+  "14A",
+  "15",
+  "15A",
+  "16",
+  "16A",
+  "17",
+  "17A",
 ];
 
 /** Natural box size / gap in px — the canvas scales as a single piece.
@@ -104,6 +105,8 @@ const U = 52;
 const G = 7;
 /** Gutter between the flanking columns and the centre — fits a price pill. */
 const GUTTER = 68;
+/** Minimap (large screens): thumbnail width in px — the plan scales to fit. */
+const MM_W = 148;
 
 const BOX_STATE: Record<StallState, string> = {
   available:
@@ -337,8 +340,8 @@ function Stacks({ ctx }: { ctx: Ctx }) {
       className="flex flex-col items-center justify-between mx-10 "
       style={{ gap: "calc(var(--g) * var(--gy))" }}
     >
-        <Row labels={STACK_RIGHT} labelPos="above" ctx={ctx} />
-        <Row labels={STACK_LEFT} labelPos="below" ctx={ctx} />
+      <Row labels={STACK_RIGHT} labelPos="above" ctx={ctx} />
+      <Row labels={STACK_LEFT} labelPos="below" ctx={ctx} />
     </div>
   );
 }
@@ -360,9 +363,13 @@ function VerticalPathways() {
   return (
     <div aria-hidden className="flex flex-col items-center gap-5 self-stretch">
       <VArrow />
-      <span className="text-[14px] font-black text-slate-900 uppercase">Pathway</span>
+      <span className="text-[14px] font-black text-slate-900 uppercase">
+        Pathway
+      </span>
       <VArrow />
-      <span className="text-[14px] font-black text-slate-900 uppercase">Pathway</span>
+      <span className="text-[14px] font-black text-slate-900 uppercase">
+        Pathway
+      </span>
     </div>
   );
 }
@@ -370,10 +377,9 @@ function VerticalPathways() {
 function EntryMarker() {
   return (
     <div aria-hidden className="flex items-center gap-2">
-      <span className="rounded-[5px] bg-slate-800 px-4 py-2 text-sm font-bold uppercase text-white">
+      <span className="rounded-[5px] bg-slate-800 px-6 py-4 text-sm font-bold uppercase text-white">
         Entry
       </span>
-      <span className="h-10 w-px bg-slate-700" />
     </div>
   );
 }
@@ -384,11 +390,6 @@ function EntryMarker() {
 function PlanBody({ ctx }: { ctx: Ctx }) {
   return (
     <>
-      {/* entry — at the top of the hall, arrow pointing in */}
-      <div className="flex w-full items-center">
-        <EntryMarker />
-      </div>
-
       {/* top strip — old right column (8A…11), spread across the width */}
 
       <Row labels={RIGHT} labelPos="below" spread ctx={ctx} />
@@ -406,8 +407,7 @@ function PlanBody({ ctx }: { ctx: Ctx }) {
         >
           <VColumn labels={MID_UPPER} labelSide="left" ctx={ctx} />
           <div className="flex justify-between -my-5">
-
-          <Stacks ctx={ctx} />
+            <Stacks ctx={ctx} />
           </div>
           <VColumn labels={MID_LOWER} labelSide="right" ctx={ctx} />
         </div>
@@ -415,11 +415,16 @@ function PlanBody({ ctx }: { ctx: Ctx }) {
         <VColumn labels={BOTTOM} labelSide="left" ctx={ctx} />
       </div>
 
-      {/* bottom strip — old left column (1B,1A,1) wide boxes, spread */}
-
-      {/* <div className="mt-32"> */}
-        <Row labels={LEFT} labelPos="below" wide spread ctx={ctx} />
-      {/* </div> */}
+      {/* bottom strip — old left column (1B,1A,1) wide boxes, spread;
+          entry sits to the left of slot 1, on the same row */}
+      <div className="flex w-full items-start justify-between gap-3">
+        <div className="mr-18">
+          <EntryMarker />
+        </div>
+        <div className="flex-1">
+          <Row labels={LEFT} labelPos="below" wide spread ctx={ctx} />
+        </div>
+      </div>
     </>
   );
 }
@@ -436,16 +441,30 @@ function fitVars(narrow: boolean) {
 
 export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
   const [k, setK] = useState(1);
+  const [natW, setNatW] = useState(0);
   const [natH, setNatH] = useState(0);
   const [vars, setVars] = useState({ u: U, gx: 1, gy: 1 });
   /** small screens: native pinch/pan zoom. */
   const [narrow, setNarrow] = useState(false);
+  /** ≥1024px: sticky VS Code-style minimap for navigating the tall plan. */
+  const [wide, setWide] = useState(false);
   /** gallery-style gesture zoom (narrow only) + pan offset in wrapper px. */
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hint, setHint] = useState(false);
+  /** minimap visibility (large screens) — remembered across reloads. */
+  const [mmOpen, setMmOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem("hallmap-minimap") !== "closed";
+    } catch {
+      return true;
+    }
+  });
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  /** minimap (large screens): thumbnail box + viewfinder overlay. */
+  const mmRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
   const kRef = useRef(1);
   const zoomRef = useRef(1);
   const panRef = useRef({ x: 0, y: 0 });
@@ -488,8 +507,10 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
      first pinch. */
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 762px)");
+    const mqw = window.matchMedia("(min-width: 1024px)");
     const sync = () => {
       setNarrow(mq.matches);
+      setWide(mqw.matches);
       if (mq.matches) {
         try {
           setHint(!sessionStorage.getItem("hallmap-pinched"));
@@ -500,7 +521,11 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     };
     sync();
     mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    mqw.addEventListener("change", sync);
+    return () => {
+      mq.removeEventListener("change", sync);
+      mqw.removeEventListener("change", sync);
+    };
   }, []);
 
   /* one-time "Pinch to zoom" hint: shown on small screens until the first
@@ -513,6 +538,86 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     }
   };
 
+  const setMinimap = (open: boolean) => {
+    setMmOpen(open);
+    try {
+      sessionStorage.setItem("hallmap-minimap", open ? "open" : "closed");
+    } catch {
+      /* private mode — choice just won't persist */
+    }
+  };
+
+  /* Minimap (large screens): keep the viewfinder over the visible slice of
+     the plan. Scroll listeners write straight to the DOM — no re-render. */
+  useEffect(() => {
+    if (!wide || !mmOpen) return;
+    const update = () => {
+      const wrap = wrapRef.current;
+      const mm = mmRef.current;
+      const view = viewRef.current;
+      if (!wrap || !mm || !view) return;
+      const wr = wrap.getBoundingClientRect();
+      const mr = mm.getBoundingClientRect();
+      if (wr.height <= 0 || mr.height <= 0) return;
+      const top = Math.min(Math.max(0, -wr.top), wr.height);
+      const bottom = Math.min(
+        Math.max(0, window.innerHeight - wr.top),
+        wr.height,
+      );
+      view.style.top = `${(top / wr.height) * mr.height}px`;
+      view.style.height = `${((bottom - top) / wr.height) * mr.height}px`;
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    const wrap = wrapRef.current;
+    const ro = wrap ? new ResizeObserver(update) : null;
+    if (ro && wrap) ro.observe(wrap);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      ro?.disconnect();
+    };
+  }, [wide, mmOpen]);
+
+  /* Click / drag the minimap → scroll the plan to that spot. */
+  useEffect(() => {
+    if (!wide || !mmOpen) return;
+    const mm = mmRef.current;
+    if (!mm) return;
+    let dragging = false;
+    const jump = (clientY: number) => {
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const mr = mm.getBoundingClientRect();
+      const wr = wrap.getBoundingClientRect();
+      if (mr.height <= 0 || wr.height <= 0) return;
+      const f = Math.min(1, Math.max(0, (clientY - mr.top) / mr.height));
+      const target =
+        wr.top + window.scrollY + f * wr.height - window.innerHeight / 2;
+      window.scrollTo({ top: Math.max(0, target) });
+    };
+    const onDown = (e: MouseEvent) => {
+      dragging = true;
+      e.preventDefault();
+      jump(e.clientY);
+    };
+    const onMove = (e: MouseEvent) => {
+      if (dragging) jump(e.clientY);
+    };
+    const onUp = () => {
+      dragging = false;
+    };
+    mm.addEventListener("mousedown", onDown);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      mm.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [wide, mmOpen]);
+
   /* Fit = scale the natural-size canvas down to the card width, and grow
      gaps / box size on wide cards so the plan reads closer to square. */
   useLayoutEffect(() => {
@@ -521,6 +626,7 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     if (!wrap || !canvas) return;
     const measure = () => {
       const w = canvas.offsetWidth || 1;
+      setNatW(w);
       setNatH(canvas.offsetHeight);
       const next = fitVars(narrow);
       setVars((v) =>
@@ -631,7 +737,6 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
         );
         return;
       }
-
     };
     const onTouchEnd = (e: TouchEvent) => {
       if (movedRef.current > 8) {
@@ -668,6 +773,69 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
 
   return (
     <div className="relative">
+      {/* VS Code-style minimap (large screens): thumbnail of the whole plan
+          with a viewfinder over the visible slice; click / drag to jump. */}
+      {wide && (
+        <div className="sticky top-4 z-20 h-0">
+          {mmOpen ? (
+            <div
+              ref={mmRef}
+              data-mm
+              className="absolute right-0 top-0 w-[148px] cursor-pointer touch-none select-none overflow-hidden rounded-lg border border-slate-300 bg-white/95 shadow-lg"
+              style={{ height: natW > 0 ? (natH / natW) * MM_W : 0 }}
+            >
+              <div
+                className={CANVAS_CLASS}
+                aria-hidden
+                inert
+                style={
+                  {
+                    "--u": `${vars.u}px`,
+                    "--g": `${G}px`,
+                    "--gx": vars.gx,
+                    "--gy": vars.gy,
+                    "--gu": `${GUTTER}px`,
+                    "--uh": narrow ? "1.25" : "1",
+                    "--uth": narrow ? "2" : "1.7",
+                    gap: `calc(12px * var(--gy))`,
+                    transform: `scale(${natW > 0 ? MM_W / natW : 0})`,
+                    transformOrigin: "top left",
+                    pointerEvents: "none",
+                  } as CSSProperties
+                }
+              >
+                <PlanBody ctx={ctx} />
+              </div>
+              <div
+                ref={viewRef}
+                className="pointer-events-none absolute left-0 top-0 w-full rounded-[3px] border-2 border-blue-500 bg-blue-400/10"
+              />
+              <button
+                type="button"
+                aria-label="Close minimap"
+                title="Close minimap"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMinimap(false);
+                }}
+                className="absolute right-1 top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white/95 text-[12px] leading-none text-slate-500 shadow-sm hover:text-slate-900"
+              >
+                ×
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMinimap(true)}
+              title="Show minimap"
+              className="absolute right-0 top-0 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white/95 px-2 py-1 text-[11px] font-semibold text-slate-600 shadow-sm hover:text-slate-900"
+            >
+              Map
+            </button>
+          )}
+        </div>
+      )}
       {/* table prices on top of the layout (not inside the seats) */}
       {priceRows.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 px-3 py-2 text-[11px] font-semibold text-slate-600 bg-slate-50/60 rounded-xl border border-slate-100 mb-2">
