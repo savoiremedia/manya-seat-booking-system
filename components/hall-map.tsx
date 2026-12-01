@@ -418,11 +418,11 @@ function PlanBody({ ctx }: { ctx: Ctx }) {
       {/* bottom strip — old left column (1B,1A,1) wide boxes, spread;
           entry sits to the left of slot 1, on the same row */}
       <div className="flex w-full items-start justify-between gap-3">
-        <div className="mr-18">
-          <EntryMarker />
-        </div>
         <div className="flex-1">
           <Row labels={LEFT} labelPos="below" wide spread ctx={ctx} />
+        </div>
+        <div className="ml-18">
+          <EntryMarker />
         </div>
       </div>
     </>
