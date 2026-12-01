@@ -669,6 +669,8 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
     const onTouchStart = (e: TouchEvent) => {
       movedRef.current = 0;
       if (e.touches.length === 2) {
+        /* block native page pan / pinch while our pinch runs */
+        e.preventDefault();
         /* start a pinch — anchor the point between the fingers */
         if (hintRef.current) {
           setHint(false);
@@ -716,27 +718,47 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
         const my = (a.clientY + b.clientY) / 2 - r.top;
         const s = kRef.current * next;
         movedRef.current += Math.abs(next - pinch.zoom) * 100;
+        /* refs step synchronously — a gesture handler must never read a
+           stale zoom/pan (effects run a frame later). */
+        zoomRef.current = next;
         setZoom(next);
-        setPan(clampPan({ x: mx - pinch.ax * s, y: my - pinch.ay * s }, next));
+        const clamped = clampPan(
+          { x: mx - pinch.ax * s, y: my - pinch.ay * s },
+          next,
+        );
+        panRef.current = clamped;
+        setPan(clamped);
         return;
       }
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
 
       /* zoomed → one-finger pan */
-      const drag = dragRef.current;
+      let drag = dragRef.current;
+      if (!drag && zoomRef.current > 1) {
+        /* a finger that never got its own touchstart (left over after a
+           pinch) — seed the drag from here so panning never does nothing */
+        drag = {
+          x: t.clientX,
+          y: t.clientY,
+          px: panRef.current.x,
+          py: panRef.current.y,
+        };
+        dragRef.current = drag;
+        return;
+      }
       if (drag) {
         e.preventDefault();
         movedRef.current += Math.hypot(t.clientX - drag.x, t.clientY - drag.y);
-        setPan(
-          clampPan(
-            {
-              x: drag.px + (t.clientX - drag.x),
-              y: drag.py + (t.clientY - drag.y),
-            },
-            zoomRef.current,
-          ),
+        const clamped = clampPan(
+          {
+            x: drag.px + (t.clientX - drag.x),
+            y: drag.py + (t.clientY - drag.y),
+          },
+          zoomRef.current,
         );
+        panRef.current = clamped;
+        setPan(clamped);
         return;
       }
     };
@@ -747,8 +769,20 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
       }
       dragRef.current = null;
       if (e.touches.length < 2) pinchRef.current = null;
+      /* a pinch that ends with one finger still down → that finger takes
+         over panning immediately (it never received a touchstart) */
+      if (e.touches.length === 1 && zoomRef.current > 1) {
+        const t = e.touches[0];
+        dragRef.current = {
+          x: t.clientX,
+          y: t.clientY,
+          px: panRef.current.x,
+          py: panRef.current.y,
+        };
+      }
       /* back at fit → snap the pan home */
       if (e.touches.length === 0 && zoomRef.current <= 1) {
+        panRef.current = { x: 0, y: 0 };
         setPan({ x: 0, y: 0 });
       }
     };
