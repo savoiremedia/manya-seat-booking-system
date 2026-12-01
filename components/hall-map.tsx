@@ -757,10 +757,14 @@ export function HallMap({ stalls, states, selectedIds, onSelect }: RowProps) {
         const clamped = clampPan(desired, zoomRef.current);
         /* the plan hit its vertical edge → hand the leftover drag to the
            page scroll (instant — the doc uses smooth scrolling), so the
-           card's top / bottom can always be dragged into view */
+           card's top / bottom can always be dragged into view. Only the
+           per-event overflow counts and the baseline is rebased onto the
+           edge, so the page follows at half finger speed instead of
+           compounding every frame; reversing gives the plan back first. */
         const overflow = desired.y - clamped.y;
         if (overflow !== 0) {
-          window.scrollBy({ top: -overflow, behavior: "instant" });
+          window.scrollBy({ top: -overflow * 0.5, behavior: "instant" });
+          drag.py -= overflow;
         }
         panRef.current = clamped;
         setPan(clamped);
