@@ -37,8 +37,8 @@ function ReceiptInner() {
   const booking = payload?.booking;
   const ev = payload?.event;
   const stalls = payload?.stalls;
-  const stallLabel = (stalls ?? []).map((s) => s.label).join(", ");
-  const stallRow = [...new Set((stalls ?? []).map((s) => s.id))].join(", ");
+  const stallValue = (stalls ?? []).map((s) => s.label).join(", ");
+  const tableValue = (stalls ?? []).map((s) => s.tables).join(", ");
   const tableCount = (stalls ?? []).reduce((n, s) => n + s.tables, 0);
 
   if (!payload && !missing) {
@@ -84,7 +84,7 @@ function ReceiptInner() {
     ["Venue", `${ev.venue}, ${ev.city}`],
     [
       tableCount === 1 ? "Table" : "Tables",
-      stallLabel,
+      tableValue,
     ],
     ["Exhibitor", booking.name],
     ["Firm", booking.firmName ?? "—"],
@@ -131,20 +131,20 @@ function ReceiptInner() {
               </p>
               <p
                 className={`font-heading leading-tight ${
-                  stallLabel.length > 14
+                  tableValue.length > 14
                     ? "text-2xl"
-                    : stallLabel.length > 6
+                    : tableValue.length > 6
                       ? "text-3xl"
                       : "text-4xl"
                 }`}
               >
-                {stallLabel}
+                {tableValue}
               </p>
             </div>
             <div>
               <p className="label-mono text-ink3">Stall</p>
               <p className="font-heading text-4xl leading-none">
-                {stallRow}
+                {stallValue}
               </p>
             </div>
             <div className="col-span-2 sm:col-span-1">

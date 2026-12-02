@@ -15,6 +15,7 @@ export async function GET(req: Request) {
   let query = db()
     .from("bookings")
     .select(SELECT)
+    .eq("status", "approved")
     .order("created_at", { ascending: false })
     .limit(20);
 

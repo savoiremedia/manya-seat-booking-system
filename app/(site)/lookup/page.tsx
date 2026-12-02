@@ -44,7 +44,9 @@ export default function LookupPage() {
     setFailed(false);
     setSearching(true);
     try {
-      const res = await fetch(`/api/lookup?q=${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/lookup?q=${encodeURIComponent(q)}`, {
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error("lookup failed");
       const data = (await res.json()) as { results: Result[] };
       setResults(data.results);

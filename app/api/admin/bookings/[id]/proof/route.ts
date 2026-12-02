@@ -6,7 +6,7 @@ const BUCKET = "payment_screen_shot";
 type Params = { params: Promise<{ id: string }> };
 
 /** Admin-only signed URL so the review queue can show the real screenshot. */
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
   if (!(await isAdmin())) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -30,5 +30,11 @@ export async function GET(_req: Request, { params }: Params) {
   if (error || !signed) {
     return NextResponse.json({ error: "sign_failed" }, { status: 502 });
   }
+
+  // ?raw=1 lets the table use the route directly as an <img> src.
+  if (new URL(req.url).searchParams.get("raw") === "1") {
+    return NextResponse.redirect(signed.signedUrl);
+  }
+
   return NextResponse.json({ url: signed.signedUrl });
 }

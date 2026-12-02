@@ -8,6 +8,7 @@ import { rupees, shortTime } from "@/lib/format";
 import { stallsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 import type { DataTableFeatures } from "./data-table-features";
+import { ProofThumb } from "./proof-thumb";
 
 const columnHelper = createColumnHelper<DataTableFeatures, BookingRow>();
 
@@ -97,15 +98,22 @@ export function createColumns({
       enableSorting: false,
       cell: ({ row }) => {
         const b = row.original;
-        const tables = stallsOf(b)
-          .map((s) => s.code)
+        const stalls = stallsOf(b);
+        const tables = stalls
+          .map((s) => {
+            const label = s.label?.trim();
+            const count = s.tables ?? 1;
+            return label ? `${label} · ${count}T` : null;
+          })
           .filter(Boolean)
           .join(", ");
         return (
           <div className="min-w-40">
             <p>{b.event?.name ?? "—"}</p>
-            {tables && (
+            {tables ? (
               <p className="label-mono mt-1 text-muted-foreground">{tables}</p>
+            ) : (
+              <p className="label-mono mt-1 text-muted-foreground">—</p>
             )}
           </div>
         );
@@ -140,33 +148,59 @@ export function createColumns({
       },
     }),
     columnHelper.display({
+      id: "proof",
+      header: "Proof",
+      enableSorting: false,
+      cell: ({ row }) => {
+        const b = row.original;
+        return (
+          <ProofThumb
+            reference={b.reference}
+            path={b.screenshot_path}
+            name={b.name}
+          />
+        );
+      },
+    }),
+    columnHelper.display({
       id: "receipt",
       header: "Receipt",
       enableSorting: false,
       cell: ({ row }) => {
         const b = row.original;
-        if (b.status !== "approved") {
-          return <span className="text-muted-foreground">—</span>;
+        if (b.status === "approved" && b.receipt_no) {
+          return (
+            <div className="flex flex-col items-start gap-1.5">
+              <Link
+                href={`/receipt/${b.reference}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="label-mono rounded-full border border-foreground px-3 py-1.5 text-foreground transition-colors duration-fast hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              >
+                Open &amp; print
+              </Link>
+              <button
+                type="button"
+                onClick={() => onCopy(b.reference)}
+                className="text-sm text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-fast hover:text-foreground"
+              >
+                {copied === b.reference ? "Copied ✓" : "Copy link"}
+              </button>
+            </div>
+          );
         }
-        return (
-          <div className="flex flex-col items-start gap-1.5">
-            <Link
-              href={`/receipt/${b.reference}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="label-mono rounded-full border border-foreground px-3 py-1.5 text-foreground transition-colors duration-fast hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            >
-              Open &amp; print
-            </Link>
-            <button
-              type="button"
-              onClick={() => onCopy(b.reference)}
-              className="text-sm text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-fast hover:text-foreground"
-            >
-              {copied === b.reference ? "Copied ✓" : "Copy link"}
-            </button>
-          </div>
-        );
+        if (b.status === "held" || b.status === "pending_review") {
+          /* no receipt yet — still surface how much the customer paid (advance etc.) */
+          return (
+            <div className="min-w-36">
+              <p className="text-sm text-muted-foreground">No receipt yet.</p>
+              <p className="tabular mt-1.5 text-sm">
+                Paid <span className="font-medium">{rupees(b.amount)}</span>
+              </p>
+            </div>
+          );
+        }
+        return <span className="text-muted-foreground">—</span>;
       },
     }),
   ]);

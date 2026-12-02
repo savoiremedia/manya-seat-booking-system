@@ -11,7 +11,7 @@ import { createColumns } from "./columns";
 import { DataTable } from "./data-table";
 
 const SELECT =
-  "*, event:event_id(slug, name, date), booking_stalls(stall:stall_id(code, label, row))";
+  "*, event:event_id(slug, name, date), booking_stalls(stall:stall_id(code, label, row, tables))";
 
 const FILTERS: { key: "all" | BookingStatus; label: string }[] = [
   { key: "all", label: "All" },
