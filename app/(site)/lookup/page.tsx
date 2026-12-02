@@ -18,6 +18,8 @@ interface Result extends Booking {
   stallLabel: string;
   eventName: string;
   eventDate: string;
+  /** package total = Σ stall prices (for the remaining-balance check) */
+  total: number;
 }
 
 const STEPS = [
@@ -199,6 +201,7 @@ export default function LookupPage() {
                   <div className="divide-y divide-slate-100">
                     {results.map((b) => {
                       const [label, badgeClass] = STATUS_TEXT[b.status] || ["Unknown", "text-slate-600 bg-slate-100"];
+                      const balance = Math.max(0, b.total - b.amount);
                       return (
                         <div key={b.id} className="py-3.5 first:pt-0 last:pb-0">
                           <Link
@@ -232,6 +235,14 @@ export default function LookupPage() {
                               </span>
                             </div>
                           </Link>
+                          {b.status === "approved" && balance > 0 && (
+                            <Link
+                              href={`/booking/${b.id}/status`}
+                              className="ml-3 mt-1 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                            >
+                              Pay remaining {rupees(balance)} →
+                            </Link>
+                          )}
                         </div>
                       );
                     })}

@@ -9,6 +9,12 @@ import { stallsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 import type { DataTableFeatures } from "./data-table-features";
 import { ProofThumb } from "./proof-thumb";
+import {
+  AmountCell,
+  ReleaseButton,
+  RemainingCell,
+  type RemainingState,
+} from "./booking-actions";
 
 const columnHelper = createColumnHelper<DataTableFeatures, BookingRow>();
 
@@ -57,9 +63,17 @@ function SortHeader<TValue>({
 export function createColumns({
   copied,
   onCopy,
+  remaining,
+  onTogglePaid,
+  onRelease,
+  onSetAmount,
 }: {
   copied: string | null;
   onCopy: (reference: string) => void;
+  remaining: Record<string, RemainingState>;
+  onTogglePaid: (reference: string, next: boolean) => Promise<void>;
+  onRelease: (reference: string) => Promise<void>;
+  onSetAmount: (reference: string, amount: number) => Promise<void>;
 }) {
   return columnHelper.columns([
     columnHelper.accessor("created_at", {
@@ -125,8 +139,11 @@ export function createColumns({
         <SortHeader column={column} title="Amount" right />
       ),
       sortFn: "basic",
-      cell: ({ getValue }) => (
-        <p className="tabular text-right font-medium">{rupees(getValue())}</p>
+      cell: ({ row, getValue }) => (
+        <AmountCell
+          value={getValue()}
+          onSave={(n) => onSetAmount(row.original.reference, n)}
+        />
       ),
     }),
     columnHelper.display({
@@ -135,10 +152,11 @@ export function createColumns({
       enableSorting: false,
       cell: ({ row }) => {
         const b = row.original;
+        const released = b.decision_note?.startsWith("[released]") ?? false;
         return (
           <div className="min-w-36">
             <span className="label-mono inline-block rounded-full border border-border bg-muted px-2.5 py-1 text-foreground/75">
-              {STATUS_LABEL[b.status]}
+              {released ? "Released" : STATUS_LABEL[b.status]}
             </span>
             <p className="tabular mt-1.5 text-xs text-muted-foreground">
               {b.reference}
@@ -201,6 +219,34 @@ export function createColumns({
           );
         }
         return <span className="text-muted-foreground">—</span>;
+      },
+    }),
+    columnHelper.display({
+      id: "remaining",
+      header: "Remaining",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <RemainingCell
+          reference={row.original.reference}
+          state={remaining[row.original.reference]}
+          onToggle={onTogglePaid}
+        />
+      ),
+    }),
+    columnHelper.display({
+      id: "action",
+      header: "Action",
+      enableSorting: false,
+      cell: ({ row }) => {
+        const b = row.original;
+        const active =
+          b.status === "held" ||
+          b.status === "pending_review" ||
+          b.status === "approved";
+        if (!active) return <span className="text-muted-foreground">—</span>;
+        return (
+          <ReleaseButton onRelease={() => onRelease(b.reference)} />
+        );
       },
     }),
   ]);

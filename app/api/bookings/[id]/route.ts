@@ -14,7 +14,24 @@ import {
 const SELECT =
   "*, event:event_id(slug, code, name, tagline, date, time, venue, city, upi, payee, status, qr_image_path), booking_stalls(stall:stall_id(code, row, label, price, status, hold_expires_at, tables))";
 
+const BUCKET = "payment_screen_shot";
+
 type Params = { params: Promise<{ id: string }> };
+
+/** Remaining-payment state for approved bookings (Storage-only, read-only). */
+async function remainingState(reference: string): Promise<{
+  uploaded: boolean;
+  paid: boolean;
+} | null> {
+  const [files, markers] = await Promise.all([
+    db().storage.from(BUCKET).list(`remaining/${reference}`, { limit: 1 }),
+    db().storage.from(BUCKET).list("remaining-paid", { limit: 1000 }),
+  ]);
+  return {
+    uploaded: (files.data ?? []).length > 0,
+    paid: (markers.data ?? []).some((m) => m.name === `${reference}.txt`),
+  };
+}
 
 /** Public status-page fetch: booking + event + stalls for one reference. */
 export async function GET(_req: Request, { params }: Params) {
@@ -37,6 +54,8 @@ export async function GET(_req: Request, { params }: Params) {
     booking: toBooking(row),
     event: toEventDoc(row.event as EventRow, stalls),
     stalls: stalls.map(toStall),
+    remaining:
+      row.status === "approved" ? await remainingState(id) : null,
   });
 }
 

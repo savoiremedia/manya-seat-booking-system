@@ -28,7 +28,7 @@ export async function PATCH(req: Request, { params }: Params) {
   if (denied) return denied;
 
   const { id } = await params;
-  let body: { action?: string; note?: string };
+  let body: { action?: string; note?: string; amount?: number };
   try {
     body = await req.json();
   } catch {
@@ -58,7 +58,7 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 
   if (body.action === "reject") {
-    const { data, error } = await db().rpc("reject_booking", {
+    const { error } = await db().rpc("reject_booking", {
       p_reference: id,
     });
     if (error) {
@@ -74,6 +74,83 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     await ping(id);
     return NextResponse.json({ ok: true });
+  }
+
+  /**
+   * Release seat: booking → 'rejected' with a "[released]" marker note,
+   * its stalls go back to 'available'. The booking row is kept as history.
+   * Uses only existing status values — no schema change.
+   */
+  if (body.action === "release") {
+    const { data: booking } = await db()
+      .from("bookings")
+      .select("id, status")
+      .eq("reference", id)
+      .maybeSingle();
+    if (!booking) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    const ACTIVE = ["held", "pending_review", "approved"];
+    if (!ACTIVE.includes(booking.status)) {
+      return NextResponse.json({ error: "not_active" }, { status: 409 });
+    }
+
+    const { data: junction } = await db()
+      .from("booking_stalls")
+      .select("stall_id")
+      .eq("booking_id", booking.id);
+    const stallIds = (junction ?? []).map((r) => r.stall_id);
+
+    const finalNote = `[released] ${note ?? "Tables returned to the pool"}`;
+    const { data: updated } = await db()
+      .from("bookings")
+      .update({
+        status: "rejected",
+        decision_note: finalNote,
+        decided_at: new Date().toISOString(),
+      })
+      .eq("id", booking.id)
+      .in("status", ACTIVE)
+      .select("reference")
+      .maybeSingle();
+    if (!updated) {
+      return NextResponse.json({ error: "not_active" }, { status: 409 });
+    }
+
+    await db()
+      .from("booking_stalls")
+      .update({ status: "rejected" })
+      .eq("booking_id", booking.id);
+
+    if (stallIds.length > 0) {
+      await db()
+        .from("stalls")
+        .update({ status: "available", hold_expires_at: null })
+        .in("id", stallIds)
+        .in("status", ["held", "booked"]);
+    }
+
+    await ping(id);
+    return NextResponse.json({ ok: true, note: finalNote });
+  }
+
+  /** Admin edits the booking amount (whole rupees, 1 … 1,00,00,000). */
+  if (body.action === "set_amount") {
+    const amount = Number(body.amount);
+    if (!Number.isInteger(amount) || amount < 1 || amount > 10_000_000) {
+      return NextResponse.json({ error: "invalid_amount" }, { status: 400 });
+    }
+    const { data } = await db()
+      .from("bookings")
+      .update({ amount })
+      .eq("reference", id)
+      .select("reference")
+      .maybeSingle();
+    if (!data) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    await ping(id);
+    return NextResponse.json({ ok: true, amount });
   }
 
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });

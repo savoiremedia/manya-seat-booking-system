@@ -64,7 +64,7 @@ function ReceiptInner() {
     return (
       <div className="mx-auto w-full max-w-xl px-5 py-24 sm:px-8">
         <p className="label-mono text-alarm">No receipt to show</p>
-        <h1 className="mt-4 text-3xl">This booking isn't confirmed yet.</h1>
+        <h1 className="mt-4 text-3xl">This booking isn&apos;t confirmed yet.</h1>
         <p className="mt-4 text-ink2">
           Receipts appear once the payment is verified by the Event By Manya.
         </p>
@@ -94,12 +94,24 @@ function ReceiptInner() {
     ["Verified", booking.decidedAt ? shortTime(booking.decidedAt) : "—"],
   ];
 
+  // remaining balance — only advance (part-paid) bookings have one
+  const total = stalls.reduce((n, s) => n + s.price, 0);
+  const balance = Math.max(0, total - booking.amount);
+
   return (
     <div className="mx-auto w-full max-w-2xl px-5 pt-10 pb-20 sm:px-8">
-      <div className="no-print flex items-baseline justify-between">
+      <div className="no-print flex flex-wrap items-baseline justify-between gap-3">
         <Link href="/lookup" className="label-mono inline-flex items-center text-ink3 hover:text-ink">
           <ChevronLeft /> My bookings
         </Link>
+        {balance > 0 && (
+          <Link
+            href={`/booking/${booking.id}/status`}
+            className="label-mono rounded-full bg-ink px-4 py-2 text-paper transition-colors duration-fast hover:bg-stamp focus-visible:ring-2 focus-visible:ring-stamp focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
+          >
+            Pay remaining {rupees(balance)} →
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => window.print()}

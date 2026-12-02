@@ -163,6 +163,8 @@ export interface LookupResult extends Booking {
   stallRow: string;
   eventName: string;
   eventDate: string;
+  /** package total = Σ stall prices — used to show a "pay remaining" CTA */
+  total: number;
 }
 
 export function toLookupResult(r: BookingRow): LookupResult {
@@ -178,5 +180,6 @@ export function toLookupResult(r: BookingRow): LookupResult {
     stallRow: join((s) => s.row) || "—",
     eventName: r.event?.name ?? "—",
     eventDate: r.event?.date ?? "—",
+    total: stalls.reduce((n, s) => n + (s.price ?? 0), 0),
   };
 }

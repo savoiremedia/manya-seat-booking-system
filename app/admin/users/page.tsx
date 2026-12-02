@@ -9,6 +9,7 @@ import type { BookingStatus } from "@/lib/types";
 import { BookingStats } from "../_components/booking-stats";
 import { createColumns } from "./columns";
 import { DataTable } from "./data-table";
+import type { RemainingState } from "./booking-actions";
 
 const SELECT =
   "*, event:event_id(slug, name, date), booking_stalls(stall:stall_id(code, label, row, tables))";
@@ -31,6 +32,9 @@ export default function AdminUsersPage() {
   const [clearing, setClearing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearError, setClearError] = useState<string | null>(null);
+  const [remaining, setRemaining] = useState<Record<string, RemainingState>>(
+    {},
+  );
 
   useEffect(() => {
     let stop = false;
@@ -48,6 +52,28 @@ export default function AdminUsersPage() {
       })
       .catch(() => {
         if (!stop) setFailed(true);
+      });
+    return () => {
+      stop = true;
+    };
+  }, []);
+
+  // remaining-payment state (Storage-only) — one admin read on mount
+  useEffect(() => {
+    let stop = false;
+    fetch("/api/admin/remaining")
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((data: { uploaded: string[]; paid: string[] }) => {
+        if (stop) return;
+        const map: Record<string, RemainingState> = {};
+        for (const ref of data.uploaded) map[ref] = { uploaded: true, paid: false };
+        for (const ref of data.paid) {
+          map[ref] = { uploaded: map[ref]?.uploaded ?? false, paid: true };
+        }
+        setRemaining(map);
+      })
+      .catch(() => {
+        /* non-fatal — the Remaining column just shows "—" */
       });
     return () => {
       stop = true;
@@ -96,9 +122,64 @@ export default function AdminUsersPage() {
     }
   }
 
+  /** Admin marks the balance received (or undoes it) — Storage marker file. */
+  async function togglePaid(reference: string, next: boolean): Promise<void> {
+    const res = await fetch(`/api/admin/bookings/${reference}/remaining`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: next ? "mark_paid" : "unmark" }),
+    });
+    if (!res.ok) throw new Error("mark_failed");
+    setRemaining((m) => ({
+      ...m,
+      [reference]: { uploaded: m[reference]?.uploaded ?? false, paid: next },
+    }));
+  }
+
+  /** Release the seat: stalls go back on sale, the booking row stays. */
+  async function releaseBooking(reference: string): Promise<void> {
+    const res = await fetch(`/api/admin/bookings/${reference}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "release" }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { note?: string };
+    if (!res.ok) throw new Error("release_failed");
+    const note = data.note ?? "[released] Tables returned to the pool";
+    setRows((rs) =>
+      rs?.map((r) =>
+        r.reference === reference
+          ? {
+              ...r,
+              status: "rejected" as const,
+              decision_note: note,
+              decided_at: new Date().toISOString(),
+            }
+          : r,
+      ) ?? null,
+    );
+  }
+
+  /** Admin edits the booking amount. */
+  async function saveAmount(reference: string, amount: number): Promise<void> {
+    const res = await fetch(`/api/admin/bookings/${reference}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_amount", amount }),
+    });
+    if (!res.ok) throw new Error("amount_failed");
+    setRows((rs) =>
+      rs?.map((r) => (r.reference === reference ? { ...r, amount } : r)) ?? null,
+    );
+  }
+
   const columns = createColumns({
     copied,
     onCopy: (ref) => void copyLink(ref),
+    remaining,
+    onTogglePaid: togglePaid,
+    onRelease: releaseBooking,
+    onSetAmount: saveAmount,
   });
 
   async function clearAll() {
