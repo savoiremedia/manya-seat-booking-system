@@ -28,7 +28,15 @@ export async function PATCH(req: Request, { params }: Params) {
   if (denied) return denied;
 
   const { id } = await params;
-  let body: { action?: string; note?: string; amount?: number };
+  let body: {
+    action?: string;
+    note?: string;
+    amount?: number;
+    name?: string;
+    phone?: string;
+    firm_name?: string;
+    product?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -151,6 +159,59 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     await ping(id);
     return NextResponse.json({ ok: true, amount });
+  }
+
+  /**
+   * Admin edits attendee details (name / phone / firm / product).
+   * Only the fields present in the request body are written; blank
+   * firm_name / product clear the column (→ NULL). Phone is stored as
+   * digits only, matching the customer-facing booking flow.
+   */
+  if (body.action === "set_details") {
+    const patch: Record<string, string | null> = {};
+    if ("name" in body) {
+      const name = body.name?.trim() ?? "";
+      if (!name || name.length > 120) {
+        return NextResponse.json({ error: "invalid_name" }, { status: 400 });
+      }
+      patch.name = name;
+    }
+    if ("phone" in body) {
+      const phone = (body.phone?.trim() ?? "").replace(/\D/g, "");
+      if (phone.length < 10 || phone.length > 15) {
+        return NextResponse.json({ error: "invalid_phone" }, { status: 400 });
+      }
+      patch.phone = phone;
+    }
+    if ("firm_name" in body) {
+      const firm = body.firm_name?.trim() || null;
+      if (firm && firm.length > 160) {
+        return NextResponse.json({ error: "invalid_firm_name" }, { status: 400 });
+      }
+      patch.firm_name = firm;
+    }
+    if ("product" in body) {
+      const product = body.product?.trim() || null;
+      if (product && product.length > 160) {
+        return NextResponse.json({ error: "invalid_product" }, { status: 400 });
+      }
+      patch.product = product;
+    }
+    if (Object.keys(patch).length === 0) {
+      return NextResponse.json({ error: "no_fields" }, { status: 400 });
+    }
+    const { data } = await db()
+      .from("bookings")
+      .update(patch)
+      .eq("reference", id)
+      .select("reference")
+      .maybeSingle();
+    if (!data) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    await ping(id);
+    // return the normalized values so the client can mirror the DB exactly
+    return NextResponse.json({ ok: true, booking: patch });
   }
 
   return NextResponse.json({ error: "unknown_action" }, { status: 400 });

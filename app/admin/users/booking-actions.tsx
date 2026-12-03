@@ -99,6 +99,123 @@ export function AmountCell({
   );
 }
 
+/**
+ * Inline editable text cell — same interaction as AmountCell, for the
+ * text fields (name, phone, firm name, product).
+ */
+export function TextCell({
+  value,
+  label,
+  type = "text",
+  className = "",
+  maxLength,
+  validate,
+  onSave,
+}: {
+  /** current stored value (null/empty renders as "—") */
+  value: string | null;
+  /** short name used in aria-labels and error copy, e.g. "firm name" */
+  label: string;
+  type?: "text" | "tel";
+  /** classes for the read-only value */
+  className?: string;
+  maxLength?: number;
+  /** extra client-side check — return an error message, or null */
+  validate?: (draft: string) => string | null;
+  onSave: (value: string) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    const v = draft.trim();
+    if (maxLength && v.length > maxLength) {
+      setError(`${label} is too long (max ${maxLength} characters).`);
+      return;
+    }
+    const problem = validate?.(v) ?? null;
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave(v);
+      setEditing(false);
+    } catch {
+      setError("Couldn't save — try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <p className={className}>{value || "—"}</p>
+        <button
+          type="button"
+          aria-label={`Edit ${label}`}
+          onClick={() => {
+            setDraft(value ?? "");
+            setError(null);
+            setEditing(true);
+          }}
+          className="label-mono rounded border border-border px-1.5 py-0.5 text-xs text-muted-foreground transition-colors duration-fast hover:border-foreground hover:text-foreground"
+        >
+          Edit
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className="flex items-center gap-1">
+        <input
+          type={type}
+          value={draft}
+          maxLength={maxLength}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void save();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          autoFocus
+          aria-label={`Edit ${label}`}
+          className={`w-36 rounded border border-border bg-card px-2 py-1 text-sm focus:border-foreground focus:outline-none ${
+            type === "tel" ? "tabular" : ""
+          }`}
+        />
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={busy}
+          className="label-mono rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground transition-colors duration-fast hover:opacity-90 disabled:opacity-60"
+        >
+          {busy ? "…" : "Save"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditing(false)}
+          disabled={busy}
+          className="label-mono text-xs text-muted-foreground underline underline-offset-2 transition-colors duration-fast hover:text-foreground"
+        >
+          Cancel
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Remaining-payment cell: badge + view link + mark-paid / undo. */
 export function RemainingCell({
   reference,

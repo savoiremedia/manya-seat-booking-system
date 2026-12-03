@@ -7,7 +7,7 @@ import { browser } from "@/lib/supabase/client";
 import { stallsOf, type BookingRow } from "@/lib/db";
 import type { BookingStatus } from "@/lib/types";
 import { BookingStats } from "../_components/booking-stats";
-import { createColumns } from "./columns";
+import { createColumns, type DetailsPatch } from "./columns";
 import { DataTable } from "./data-table";
 import type { RemainingState } from "./booking-actions";
 
@@ -173,6 +173,23 @@ export default function AdminUsersPage() {
     );
   }
 
+  /** Admin edits attendee details (name, phone, firm, product). */
+  async function saveDetails(reference: string, patch: DetailsPatch) {
+    const res = await fetch(`/api/admin/bookings/${reference}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_details", ...patch }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      booking?: DetailsPatch;
+    };
+    if (!res.ok || !data.booking) throw new Error("details_failed");
+    // merge the server-normalized values (phone digits, trimmed text, nulls)
+    setRows((rs) =>
+      rs?.map((r) => (r.reference === reference ? { ...r, ...data.booking } : r)) ?? null,
+    );
+  }
+
   const columns = createColumns({
     copied,
     onCopy: (ref) => void copyLink(ref),
@@ -180,6 +197,7 @@ export default function AdminUsersPage() {
     onTogglePaid: togglePaid,
     onRelease: releaseBooking,
     onSetAmount: saveAmount,
+    onSetDetails: saveDetails,
   });
 
   async function clearAll() {

@@ -13,6 +13,7 @@ import {
   AmountCell,
   ReleaseButton,
   RemainingCell,
+  TextCell,
   type RemainingState,
 } from "./booking-actions";
 
@@ -60,6 +61,14 @@ function SortHeader<TValue>({
   return right ? <div className="flex justify-end">{button}</div> : button;
 }
 
+/** Admin-editable attendee fields (see PATCH /api/admin/bookings/[id]). */
+export type DetailsPatch = Partial<{
+  name: string;
+  phone: string;
+  firm_name: string | null;
+  product: string | null;
+}>;
+
 export function createColumns({
   copied,
   onCopy,
@@ -67,6 +76,7 @@ export function createColumns({
   onTogglePaid,
   onRelease,
   onSetAmount,
+  onSetDetails,
 }: {
   copied: string | null;
   onCopy: (reference: string) => void;
@@ -74,6 +84,7 @@ export function createColumns({
   onTogglePaid: (reference: string, next: boolean) => Promise<void>;
   onRelease: (reference: string) => Promise<void>;
   onSetAmount: (reference: string, amount: number) => Promise<void>;
+  onSetDetails: (reference: string, patch: DetailsPatch) => Promise<void>;
 }) {
   return columnHelper.columns([
     columnHelper.accessor("created_at", {
@@ -93,10 +104,29 @@ export function createColumns({
         const b = row.original;
         return (
           <div className="min-w-36">
-            <p className="font-medium">{b.name || "—"}</p>
-            <p className="tabular mt-0.5 text-sm text-muted-foreground">
-              {b.phone || "—"}
-            </p>
+            <TextCell
+              value={b.name}
+              label="name"
+              maxLength={120}
+              className="font-medium"
+              validate={(v) => (v ? null : "Enter the exhibitor name.")}
+              onSave={(v) => onSetDetails(b.reference, { name: v })}
+            />
+            <div className="mt-0.5">
+              <TextCell
+                value={b.phone}
+                label="number"
+                type="tel"
+                maxLength={15}
+                className="tabular text-sm text-muted-foreground"
+                validate={(v) =>
+                  v.replace(/\D/g, "").length >= 10
+                    ? null
+                    : "Enter a 10-digit contact number."
+                }
+                onSave={(v) => onSetDetails(b.reference, { phone: v })}
+              />
+            </div>
             {b.email && (
               <p className="mt-0.5 max-w-44 truncate text-sm text-muted-foreground">
                 {b.email}
@@ -106,6 +136,47 @@ export function createColumns({
         );
       },
     }),
+
+    columnHelper.display({
+      id: "firm_name",
+      header: "Firm name",
+      enableSorting: false,
+      cell: ({ row }) => {
+        const b = row.original;
+        return (
+          <div className="min-w-36">
+            <TextCell
+              value={b.firm_name}
+              label="firm name"
+              maxLength={160}
+              className="font-medium"
+              onSave={(v) => onSetDetails(b.reference, { firm_name: v || null })}
+            />
+          </div>
+        );
+      },
+    }),
+
+    columnHelper.display({
+      id: "product",
+      header: "Product",
+      enableSorting: false,
+      cell: ({ row }) => {
+        const b = row.original;
+        return (
+          <div className="min-w-36">
+            <TextCell
+              value={b.product}
+              label="product"
+              maxLength={160}
+              className="font-medium"
+              onSave={(v) => onSetDetails(b.reference, { product: v || null })}
+            />
+          </div>
+        );
+      },
+    }),
+
     columnHelper.display({
       id: "event",
       header: "Event · Table",
@@ -244,9 +315,7 @@ export function createColumns({
           b.status === "pending_review" ||
           b.status === "approved";
         if (!active) return <span className="text-muted-foreground">—</span>;
-        return (
-          <ReleaseButton onRelease={() => onRelease(b.reference)} />
-        );
+        return <ReleaseButton onRelease={() => onRelease(b.reference)} />;
       },
     }),
   ]);
