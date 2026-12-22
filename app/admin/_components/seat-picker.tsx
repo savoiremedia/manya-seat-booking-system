@@ -2,6 +2,7 @@
 
 import { StallMap } from "@/components/stall-map";
 import { HallMap } from "@/components/hall-map";
+import { AntiliaMap } from "@/components/antilia-map";
 import type { EventDoc, Stall, StallState } from "@/lib/types";
 
 export function StallPicker({
@@ -20,6 +21,7 @@ export function StallPicker({
   onSelect: (stall: Stall, state: StallState) => void;
 }) {
   const hall = doc?.floorPlan === "hall";
+  const antilia = doc?.floorPlan === "antilia";
   return (
     <div
       role="group"
@@ -36,6 +38,13 @@ export function StallPicker({
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           {hall ? (
             <HallMap
+              stalls={stalls}
+              states={states}
+              selectedIds={selectedIds}
+              onSelect={onSelect}
+            />
+          ) : antilia ? (
+            <AntiliaMap
               stalls={stalls}
               states={states}
               selectedIds={selectedIds}

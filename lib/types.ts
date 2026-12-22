@@ -41,6 +41,8 @@ export interface EventDoc {
   stallPricing?: Record<string, number>;
   /** floor plan style — "grid" (default) or "hall" (horizontal scrollable plan) */
   floorPlan?: string;
+  /** which table this event's units live in — "stalls" (default) or "event2stall" */
+  stallTable?: string;
 }
 
 export interface Booking {

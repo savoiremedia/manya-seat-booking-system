@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdminChrome } from "@/components/admin-chrome";
 import { browser } from "@/lib/supabase/client";
-import { toEventDoc, toStall, type EventRow, type StallRow } from "@/lib/db";
+import { stallTableOf, toEventDoc, toStall, type EventRow, type StallRow } from "@/lib/db";
 import { useStallRows } from "@/lib/realtime";
 import type { Stall, StallState } from "@/lib/types";
 import { SaleToolbar } from "../_components/sale-toolbar";
@@ -68,7 +68,7 @@ export default function AdminBookPage() {
     let stop = false;
     setStallsLoading(true);
     browser()
-      .from("stalls")
+      .from(stallTableOf(ev))
       .select("id, event_id, code, row, label, price, size, zone, status, hold_expires_at, tables")
       .eq("event_id", ev.id)
       .order("code")
@@ -85,7 +85,7 @@ export default function AdminBookPage() {
     };
   }, [ev]);
 
-  const { states } = useStallRows(ev?.id ?? "", stalls);
+  const { states } = useStallRows(ev?.id ?? "", stalls, stallTableOf(ev));
   const view = ev && stalls.length > 0 ? toEventDoc(ev, stalls) : null;
   const mappedStalls = stalls.map(toStall);
   const counts: Record<StallState, number> = { available: 0, pending: 0, booked: 0 };

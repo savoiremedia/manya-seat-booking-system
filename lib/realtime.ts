@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { browser } from "./supabase/client";
-import { deriveStallStates, type StallRow } from "./db";
+import { deriveStallStates, type StallRow, type StallTable } from "./db";
 import type { StallState } from "./types";
 
 const STALL_COLS =
@@ -21,6 +21,7 @@ const STALL_COLS =
 export function useStallRows(
   eventDbId: string,
   initial: StallRow[],
+  table: StallTable = "stalls",
 ): { states: Record<string, StallState> } {
   const [rows, setRows] = useState<Record<string, StallRow>>(() =>
     Object.fromEntries(initial.map((r) => [r.code, r])),
@@ -35,7 +36,7 @@ export function useStallRows(
   const refetch = useCallback(async () => {
     if (!eventDbId) return;
     const { data } = await browser()
-      .from("stalls")
+      .from(table)
       .select(STALL_COLS)
       .eq("event_id", eventDbId);
     if (data) {
@@ -45,7 +46,7 @@ export function useStallRows(
         ),
       );
     }
-  }, [eventDbId]);
+  }, [eventDbId, table]);
 
   useEffect(() => {
     if (!eventDbId) return; // no event selected yet — nothing to subscribe to

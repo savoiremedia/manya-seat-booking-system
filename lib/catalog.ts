@@ -1,6 +1,7 @@
 import { db } from "./supabase/server";
 import {
   stallState,
+  stallTableOf,
   toEventDoc,
   toStall,
   type EventRow,
@@ -20,6 +21,19 @@ const EVENT_SELECT = "*";
 const STALL_SELECT =
   "code, row, label, price, size, zone, status, hold_expires_at, tables";
 
+/** rows from both unit tables — each event only owns rows in its own one,
+ *  so filtering by event_id below picks the right catalogue per event. */
+async function allStallRows(): Promise<StallRow[]> {
+  const [stalls, event2] = await Promise.all([
+    db().from("stalls").select(`${STALL_SELECT}, event_id`).order("code"),
+    db().from("event2stall").select(`${STALL_SELECT}, event_id`).order("code"),
+  ]);
+  return [
+    ...((stalls.data as unknown as StallRow[] | null) ?? []),
+    ...((event2.data as unknown as StallRow[] | null) ?? []),
+  ];
+}
+
 function bundle(dbId: string, ev: EventRow, rows: StallRow[]): EventBundle {
   return {
     dbId,
@@ -37,18 +51,13 @@ export async function getEventBundles(): Promise<EventBundle[]> {
     .order("id");
   if (error || !events) return [];
 
-  const { data: stalls } = await db()
-    .from("stalls")
-    .select(`${STALL_SELECT}, event_id`)
-    .order("code");
+  const rows = await allStallRows();
 
   return events.map((ev) =>
     bundle(
       ev.id,
       ev,
-      ((stalls as unknown as StallRow[] | null) ?? []).filter(
-        (s) => s.event_id === ev.id,
-      ),
+      rows.filter((s) => s.event_id === ev.id),
     ),
   );
 }
@@ -63,7 +72,7 @@ export async function getEventBundle(slug: string): Promise<EventBundle | null> 
   if (!ev) return null;
 
   const { data: stalls } = await db()
-    .from("stalls")
+    .from(stallTableOf(ev as EventRow))
     .select(STALL_SELECT)
     .eq("event_id", ev.id)
     .order("code");

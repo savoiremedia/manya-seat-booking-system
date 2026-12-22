@@ -12,7 +12,7 @@ import { DataTable } from "./data-table";
 import type { RemainingState } from "./booking-actions";
 
 const SELECT =
-  "*, event:event_id(slug, name, date), booking_stalls(stall:stall_id(code, label, row, tables))";
+  "*, event:event_id(slug, name, date), booking_stalls(stall:stall_id(code, label, row, tables)), booking_event2stall(stall:event2stall_id(code, label, row, tables))";
 
 const FILTERS: { key: "all" | BookingStatus; label: string }[] = [
   { key: "all", label: "All" },

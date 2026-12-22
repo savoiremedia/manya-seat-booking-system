@@ -25,6 +25,8 @@ export interface EventRow {
   stall_pricing: Record<string, number> | null;
   /** floor plan style — "grid" (default) or "hall" */
   floor_plan?: string | null;
+  /** which table this event's units live in — "stalls" (default) or "event2stall" */
+  stall_table?: string | null;
   /** admin-uploaded payment QR (storage path) — falls back to the generated UPI QR */
   qr_image_path?: string | null;
 }
@@ -52,6 +54,8 @@ export interface BookingRow {
   event_id: string;
   /** junction rows: booking_stalls(stall:stall_id(...)) embed */
   booking_stalls?: { stall: Partial<StallRow> | null }[] | null;
+  /** parallel junction for events whose units live in `event2stall` */
+  booking_event2stall?: { stall: Partial<StallRow> | null }[] | null;
   name: string;
   email: string | null;
   phone: string;
@@ -70,13 +74,36 @@ export interface BookingRow {
   event?: Partial<EventRow> | null;
 }
 
-/** flatten the junction embed to the stalls it points at (skip empties). */
+/** flatten the junction embed to the stalls it points at (skip empties).
+ *  A booking lives in exactly one catalogue, so one of the two embeds is
+ *  always empty — merging keeps every read path catalogue-agnostic. */
 export function stallsOf(r: BookingRow): Partial<StallRow>[] {
-  return (r.booking_stalls ?? [])
+  return [...(r.booking_stalls ?? []), ...(r.booking_event2stall ?? [])]
     .map((bs) => bs.stall)
     .filter((s): s is Partial<StallRow> => !!s)
     // stable, readable order for display
     .sort((a, b) => (a.code ?? "").localeCompare(b.code ?? ""));
+}
+
+/* ── catalogue dispatch: which table holds an event's units ─────────── */
+
+export type StallTable = "stalls" | "event2stall";
+
+/** event.stall_table → the table name (anything unknown falls back to `stalls`). */
+export function stallTableOf(
+  ev: { stall_table?: string | null } | null | undefined,
+): StallTable {
+  return ev?.stall_table === "event2stall" ? "event2stall" : "stalls";
+}
+
+/** junction table + FK column that pairs with a unit table. */
+export function junctionFor(table: StallTable): {
+  junction: "booking_stalls" | "booking_event2stall";
+  fk: "stall_id" | "event2stall_id";
+} {
+  return table === "event2stall"
+    ? { junction: "booking_event2stall", fk: "event2stall_id" }
+    : { junction: "booking_stalls", fk: "stall_id" };
 }
 
 /* ── mappers: DB rows → the app's existing shapes ──────────────────── */
@@ -99,6 +126,7 @@ export function toEventDoc(r: EventRow, stalls: StallRow[]): EventDoc {
     qrImage: qrPublicUrl(r.qr_image_path) ?? undefined,
     stallPricing: r.stall_pricing ?? undefined,
     floorPlan: r.floor_plan ?? undefined,
+    stallTable: r.stall_table ?? undefined,
   };
 }
 

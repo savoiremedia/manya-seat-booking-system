@@ -12,7 +12,7 @@ import {
 } from "@/lib/db";
 
 const SELECT =
-  "*, event:event_id(slug, code, name, tagline, date, time, venue, city, upi, payee, status, qr_image_path), booking_stalls(stall:stall_id(code, row, label, price, status, hold_expires_at, tables))";
+  "*, event:event_id(slug, code, name, tagline, date, time, venue, city, upi, payee, status, qr_image_path), booking_stalls(stall:stall_id(code, row, label, price, status, hold_expires_at, tables)), booking_event2stall(stall:event2stall_id(code, row, label, price, status, hold_expires_at, tables))";
 
 const BUCKET = "payment_screen_shot";
 

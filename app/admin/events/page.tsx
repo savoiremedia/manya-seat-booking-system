@@ -18,16 +18,20 @@ export default function AdminEventsPage() {
     Promise.all([
       browser().from("event").select("*").order("id"),
       browser().from("stalls").select("id, code, row, label, price, status, hold_expires_at, event_id"),
+      browser().from("event2stall").select("id, code, row, label, price, status, hold_expires_at, event_id"),
       browser().from("bookings").select("status, amount, event:event_id(slug)"),
     ])
-      .then(([evs, sts, bks]) => {
+      .then(([evs, sts, e2s, bks]) => {
         if (stop) return;
-        if (evs.error || sts.error || bks.error) {
+        if (evs.error || sts.error || e2s.error || bks.error) {
           setFailed(true);
           return;
         }
         setEvents(evs.data as unknown as EventRow[]);
-        setSeats((sts.data as unknown as StallRow[]) ?? []);
+        setSeats([
+          ...((sts.data as unknown as StallRow[]) ?? []),
+          ...((e2s.data as unknown as StallRow[]) ?? []),
+        ]);
         setBookings(bks.data as unknown as BookingRow[]);
       })
       .catch(() => {

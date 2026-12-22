@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, isAdmin } from "@/lib/supabase/server";
+import { junctionFor } from "@/lib/db";
 import { broadcastAdminQueue, broadcastStallChange } from "@/lib/supabase/broadcast";
 
 type Params = { params: Promise<{ id: string }> };
@@ -92,7 +93,7 @@ export async function PATCH(req: Request, { params }: Params) {
   if (body.action === "release") {
     const { data: booking } = await db()
       .from("bookings")
-      .select("id, status")
+      .select("id, status, event:event_id(stall_table)")
       .eq("reference", id)
       .maybeSingle();
     if (!booking) {
@@ -103,11 +104,21 @@ export async function PATCH(req: Request, { params }: Params) {
       return NextResponse.json({ error: "not_active" }, { status: 409 });
     }
 
-    const { data: junction } = await db()
-      .from("booking_stalls")
-      .select("stall_id")
+    // the booking's units live in one of the two catalogues
+    const unitTable =
+      (booking.event as { stall_table?: string } | null)?.stall_table ===
+      "event2stall"
+        ? "event2stall"
+        : "stalls";
+    const { junction, fk } = junctionFor(unitTable);
+
+    const { data: junctionRows } = await db()
+      .from(junction)
+      .select(fk)
       .eq("booking_id", booking.id);
-    const stallIds = (junction ?? []).map((r) => r.stall_id);
+    const stallIds = (junctionRows ?? []).map((r) =>
+      (r as Record<string, string>)[fk],
+    );
 
     const finalNote = `[released] ${note ?? "Tables returned to the pool"}`;
     const { data: updated } = await db()
@@ -126,13 +137,13 @@ export async function PATCH(req: Request, { params }: Params) {
     }
 
     await db()
-      .from("booking_stalls")
+      .from(junction)
       .update({ status: "rejected" })
       .eq("booking_id", booking.id);
 
     if (stallIds.length > 0) {
       await db()
-        .from("stalls")
+        .from(unitTable)
         .update({ status: "available", hold_expires_at: null })
         .in("id", stallIds)
         .in("status", ["held", "booked"]);

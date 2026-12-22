@@ -6,7 +6,7 @@ import { StatCard } from "@/components/admin-chrome";
 import { StallGrid, StallLegend } from "./seat-grid";
 import { CheckCircle2, Clock, IndianRupee, Lock } from "lucide-react";
 import { browser } from "@/lib/supabase/client";
-import { stallsOf, toStall, type StallRow, type BookingRow } from "@/lib/db";
+import { stallTableOf, stallsOf, toStall, type StallRow, type StallTable, type BookingRow } from "@/lib/db";
 import { rupees } from "@/lib/format";
 import { useStallRows } from "@/lib/realtime";
 import type { StallState } from "@/lib/types";
@@ -16,6 +16,8 @@ interface EventLite {
   slug: string;
   code: string;
   name: string;
+  /** which unit table this event uses — "stalls" (default) or "event2stall" */
+  stall_table?: string | null;
 }
 
 export function StallChart() {
@@ -31,16 +33,16 @@ export function StallChart() {
     const { data, error } = await browser()
       .from("bookings")
       .select(
-        "reference, status, amount, event:event_id(slug), booking_stalls(stall:stall_id(code, label))",
+        "reference, status, amount, event:event_id(slug), booking_stalls(stall:stall_id(code, label)), booking_event2stall(stall:event2stall_id(code, label))",
       );
     if (error) return false;
     if (data) setBookings(data as unknown as BookingRow[]);
     return true;
   };
 
-  const loadStalls = useCallback(async (eventId: string) => {
+  const loadStalls = useCallback(async (eventId: string, table: StallTable = "stalls") => {
     const { data, error } = await browser()
-      .from("stalls")
+      .from(table)
       .select("id, event_id, code, row, label, price, status, hold_expires_at")
       .eq("event_id", eventId)
       .order("code");
@@ -60,7 +62,7 @@ export function StallChart() {
   useEffect(() => {
     let stop = false;
     Promise.all([
-      browser().from("event").select("id, slug, code, name").order("id"),
+      browser().from("event").select("id, slug, code, name, stall_table").order("id"),
       loadBookings(),
     ])
       .then(([evs, bksOk]) => {
@@ -86,7 +88,7 @@ export function StallChart() {
     let stop = false;
     (async () => {
       try {
-        const ok = await loadStalls(ev.id);
+        const ok = await loadStalls(ev.id, stallTableOf(ev));
         if (!stop && !ok) setFailed(true);
       } catch {
         if (!stop) setFailed(true);
@@ -97,7 +99,7 @@ export function StallChart() {
     };
   }, [ev?.id, loadStalls]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { states } = useStallRows(ev?.id ?? "", stalls);
+  const { states } = useStallRows(ev?.id ?? "", stalls, stallTableOf(ev));
 
   if (failed) {
     return (

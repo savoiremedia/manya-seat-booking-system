@@ -6,11 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRightLeft, ChevronLeft, Repeat, X } from "lucide-react";
 import { StallMap, StallLegend } from "@/components/stall-map";
 import { HallMap, unitSizeLabel } from "@/components/hall-map";
+import { AntiliaMap } from "@/components/antilia-map";
 import { OutsideMap } from "@/components/outside-map";
 import { StallGlyph } from "@/components/stall-glyph";
 import { OrganizerContact } from "@/components/organizer-contact";
 import { mmss, rupees } from "@/lib/format";
 import { useStallRows } from "@/lib/realtime";
+import { stallTableOf } from "@/lib/db";
 import type { EventBundle } from "@/lib/catalog";
 import type { Stall, StallState } from "@/lib/types";
 
@@ -122,8 +124,14 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
   const stallPricing = ev.stallPricing;
   /** first event renders the horizontal hall plan; the rest keep the grid */
   const isHall = ev.floorPlan === "hall";
+  /** Regency Antillia — the 95-stall plan in event2stall */
+  const isAntilia = ev.floorPlan === "antilia";
 
-  const { states } = useStallRows(bundle.dbId, bundle.stallRows);
+  const { states } = useStallRows(
+    bundle.dbId,
+    bundle.stallRows,
+    stallTableOf({ stall_table: ev.stallTable }),
+  );
 
   const [picked, setPicked] = useState<Stall[]>([]);
   const [hold, setHold] = useState<Hold | null>(null);
@@ -414,7 +422,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
         </div>
 
         {/* ——— stall setup & instructions: before the layout ——— */}
-        {isHall ? (
+        {isHall || isAntilia ? (
           <section className="mt-6 px-4 py-6 sm:mt-8 sm:px-8">
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
               Stall Setup &amp; Instructions
@@ -446,7 +454,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
         {/* ——— stall map + booking summary ——— */}
         <div className="mt-4 grid gap-6 sm:mt-6 lg:grid-cols-[1fr_22rem]">
           {/* stall map card */}
-          {isHall ? (
+          {isHall || isAntilia ? (
             <div className="min-w-0 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white  shadow-xs sm:p-6">
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3 sm:pb-4">
                 <div className="min-w-0">
@@ -455,6 +463,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   </p>
                   
                 </div>
+                {isHall && (
                 <button
                   type="button"
                   onClick={() => setOutsideOpen((v) => !v)}
@@ -463,11 +472,19 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
                   {outsideOpen ? "See Seat Layout" : "See Outside Area"}{" "}
                   <Repeat size={12} />
                 </button>
+                )}
               </div>
 
               <div className="py-4 sm:py-6">
                 {outsideOpen ? (
                   <OutsideMap onShowHall={() => setOutsideOpen(false)} />
+                ) : isAntilia ? (
+                  <AntiliaMap
+                    stalls={stalls}
+                    states={liveStates}
+                    selectedIds={picked.map((s) => s.id)}
+                    onSelect={onSelect}
+                  />
                 ) : (
                   <HallMap
                     stalls={stalls}

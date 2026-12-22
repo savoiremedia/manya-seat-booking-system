@@ -6,7 +6,7 @@ import { toBooking, stallsOf, type BookingRow } from "@/lib/db";
 import type { Booking } from "@/lib/types";
 
 const QUEUE_SELECT =
-  "*, event:event_id(name), booking_stalls(stall:stall_id(label))";
+  "*, event:event_id(name), booking_stalls(stall:stall_id(label)), booking_event2stall(stall:event2stall_id(label))";
 
 export interface QueueRow extends Booking {
   stallLabel: string;
