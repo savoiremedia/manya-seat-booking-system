@@ -15,8 +15,10 @@ import { STALL_STATE_LABEL } from "@/components/stall-glyph";
    Simplified Kalyan-style grid of the 95 bookable stalls transcribed from
    stalllayout.json (Excalidraw). Same box look, gestures and fit machinery
    as HallMap — only the band arrangement differs:
-     top strip → 4 vertical columns (left / inner-left / inner-right / right)
-     with pathway strips between → centred 4-box strip → bottom row + entry.
+     top band (Playing Area | Stage | Playing Area, 3×8 Seating Area below
+     the stage) → 4-box strip → 4 vertical columns (left / inner-left /
+     inner-right / right) with pathway strips between → centred 4-box
+     strip → bottom row + entry.
    The 3 "TRIAL" boxes sit in their exact drawing slots (left column after
    43A; right column after 8 and after 5) as static gray blocks: decoration
    only, no DB row, never clickable.
@@ -309,14 +311,80 @@ function EntryMarker() {
   );
 }
 
+/** Dashed zone tag (Playing Area / Seating Area) — decoration only. */
+function ZoneTag({ label }: { label: string }) {
+  return (
+    <div
+      aria-hidden
+      className=" text-center text-sm font-black tracking-wide text-slate-700 uppercase"
+    >
+      {label}
+    </div>
+  );
+}
+
+/** Wide dark STAGE bar — decoration only. */
+function StageBlock() {
+  return (
+    <div
+      aria-hidden
+      className="rounded-[6px] bg-slate-800 px-10 py-3 text-center text-sm font-black tracking-widest text-white uppercase"
+    >
+      Stage
+    </div>
+  );
+}
+
+/** One static seat box in the 3 × 8 Seating Area grid — decoration only. */
+function SeatBox() {
+  return (
+    <div
+      aria-hidden
+      className="flex h-4 w-4 shrink-0 items-center justify-center  border-2 border-slate-300 bg-slate-200"
+    />
+  );
+}
+
+/** Seating Area — static 3 × 8 grid of seat boxes under the stage. */
+function SeatingArea() {
+  return (
+    <div aria-hidden className="flex flex-col items-center gap-3">
+      <ZoneTag label="Seating Area" />
+      <div
+        className="grid grid-cols-8"
+        style={{ gap: "var(--g)" }}
+      >
+        {Array.from({ length: 24 }, (_, i) => (
+          <SeatBox key={i} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ── the plan ──────────────────────────────────────────────────────────── */
 
 /** The full floor plan — rendered live in the card. */
 function PlanBody({ ctx }: { ctx: Ctx }) {
   return (
     <>
-      {/* top strip — 4 boxes across */}
-      <Row labels={TOP} labelPos="below" spread ctx={ctx} />
+      {/* top band: playing area | stage | playing area, seating area (3×8)
+          below the stage, then the top strip with a proper y gap */}
+      <div
+        className="flex flex-col w-full"
+        style={{ gap: "calc(var(--g) * 7)" }}
+      >
+        <div className="flex  items-center justify-between  gap-4">
+          <ZoneTag label="Playing Area" />
+          <StageBlock />
+          <ZoneTag label="Playing Area" />
+        </div>
+
+        <SeatingArea />
+
+        {/* top strip — 4 boxes across */}
+        <Row labels={TOP} labelPos="below" spread ctx={ctx} />
+      </div>
 
       {/* main band: left column | pathway | inner pair + centre strip | pathway | right column */}
       <div
