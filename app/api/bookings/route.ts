@@ -63,7 +63,7 @@ export async function POST(req: Request) {
         .eq("event_id", ev.id)
         .in("code", stallCodes);
       const total = (rows ?? []).reduce((s, r) => s + Number(r.price), 0);
-      pAmount = Math.round(total * 0.15);
+      pAmount = Math.round(total * 0.50);
     }
   }
 

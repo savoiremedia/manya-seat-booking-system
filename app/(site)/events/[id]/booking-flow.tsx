@@ -90,7 +90,7 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
 
   /** advance due now: 15% of the stall total for Antillia, flat elsewhere */
   const advanceAmount = useMemo(
-    () => (isAntilia ? Math.round(total * 0.15) : 3000),
+    () => (isAntilia ? Math.round(total * 0.5) : 3000),
     [isAntilia, total],
   );
 
@@ -224,7 +224,11 @@ export function BookingFlow({ bundle }: { bundle: EventBundle }) {
         </div>
 
         {/* ——— stall booking terms & conditions: before the footer ——— */}
-        <TermsSection />
+        {isAntilia ? (
+          <TermsSection event="antilia" />
+        ) : (
+          <TermsSection event="kalyan" />
+        )}
       </div>
 
       {/* ——— floating book button — opens the popup only when clicked ——— */}
