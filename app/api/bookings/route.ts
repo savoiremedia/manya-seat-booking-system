@@ -45,10 +45,27 @@ export async function POST(req: Request) {
   }
 
   // Advance payment overrides the hold amount; full payment falls back to
-  // stall-based pricing inside the hold RPC.
+  // stall-based pricing inside the hold RPC. Antillia (event2stall) charges
+  // 15% of the selected stalls' total; every other event keeps ₹3,000 flat.
   const paymentMode = body.paymentMode ?? "full";
-  const pAmount =
-    paymentMode === "advance" ? 3000 : null;
+  let pAmount: number | null = null;
+  if (paymentMode === "advance") {
+    pAmount = 3000;
+    const { data: ev } = await db()
+      .from("event")
+      .select("id, stall_table")
+      .eq("slug", eventSlug)
+      .maybeSingle();
+    if (ev?.stall_table === "event2stall") {
+      const { data: rows } = await db()
+        .from("event2stall")
+        .select("price")
+        .eq("event_id", ev.id)
+        .in("code", stallCodes);
+      const total = (rows ?? []).reduce((s, r) => s + Number(r.price), 0);
+      pAmount = Math.round(total * 0.15);
+    }
+  }
 
   const { data, error } = await db().rpc("hold_stalls", {
     p_event_slug: eventSlug,
